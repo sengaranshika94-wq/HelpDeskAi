@@ -1,85 +1,114 @@
-# HelpDeskAI support guide
+# Using HelpDeskAI
 
-Start with the [setup steps](../README.md). Each company has its own tickets, FAQs, documents and staff. Customers use the chat link without signing in.
+[Project home](../README.md) · [Open HelpDeskAI](https://helpdeskai-sengaranshika.vercel.app/) · [Setup and troubleshooting](Operations.md)
+
+## Choose the right entrance
+
+| Person | Where to start | What they can do |
+| --- | --- | --- |
+| Visitor | Home → **Try the demo** | Switch between Overview, Tickets and Knowledge base. Choose a sample ticket to see a suggested reply. The example uses made-up data. |
+| Customer | The company's chat link or embedded chat | Ask questions, share a file, read answers and rate a finished chat. No staff login is needed. |
+| Agent | **Log in → Tickets** | Read and answer assigned cases, use drafts and change status. |
+| Admin | **Get started** for a new company or **Log in** for an existing one | See the company queue, reassign cases, manage staff, edit support information and read reports. |
+
+An existing staff member should ask their admin for an account. Signing up again creates a separate workspace. A signed-in visitor can choose **Open workspace**.
 
 ## Set up your team
 
-1. Sign up with your company name and work email.
-2. In **Admin Panel → Team**, add each agent. Agents see assigned tickets. Admins see the full company queue.
-3. Add common questions and answers under **FAQs**.
-4. Open **Insights & settings**. Upload public support articles and set the first reply target in minutes.
-5. Share the customer link or copy the embed code to put the chat on your website.
+1. Create the workspace with a company name, your name, a work email and a password. The first account is the admin. Signup requires at least six characters. Choose a longer, unique password.
+2. Open **Admin Panel → Team**. Enter an agent's name, email and temporary password. Select **Add Agent**. Give them their sign-in information privately. They can use **Forgot password?** to choose a new password when account email is configured.
+3. In **FAQs**, add a common question and its approved answer. The company switch controls FAQ replies, Groq classification and staff drafts. New companies start with it on.
+4. Open **Insights & settings**. Save the first reply target in minutes. Upload public guides in **Knowledge base**.
+5. At the top of **Admin Panel**, use **Copy Link** to share the chat. **Copy ID** copies the company identifier for configuration. **Copy embed code** copies an iframe, a small page that sits inside your website. Paste it into an HTML area that accepts iframes. Test it from a visitor's browser.
 
-To deactivate an agent, select their active status. Their open cases move to the admin who made the change. To move one case, open it and use **Assigned to**.
+To pause staff access, select the active status in **Team**. The person's open and in-progress tickets move to the admin making the change. Reactivating them allows new work. Review ownership before assigning old cases back. An admin cannot deactivate their own account.
+
+## Start and continue a chat
+
+Enter a name, optionally add an email, choose a reply language and type a question. Select **Start chat**. A supplied email is contact information. The reply still appears in chat.
+
+- **Languages** include English, Hindi, Malayalam, Tamil, Spanish, French and German. Select one for a specific language. **Auto** can keep a saved answer in its original language. Translation depends on Groq.
+- **Files** travel with a text message. Choose **Attach file** for one PNG, JPG, JPEG, PDF or TXT file up to 2 MB. Remove a mistaken selection before sending. Use the download link to save a received file. Treat unexpected files with care.
+- **Coming back** works in the same browser while the saved chat session remains available. The browser keeps the case ID and private guest token for that company. A different browser or cleared site data can start a fresh conversation. Avoid shared browsers for private matters.
+- **Reconnecting** means the page is trying to refresh the conversation. Check the last message before sending it again.
+- **Finishing** lets a customer in the open chat choose one to five stars once. Rate before leaving the page. A new question after resolution or closure starts a new ticket.
 
 ## Answer a customer
 
-High and urgent priorities, billing questions and complaints go to an admin. Other tickets go to the active agent with the fewest open and in-progress cases. If there are no agents, an admin takes the case.
+Open **Tickets**. Search for a subject or customer name, then filter by status or category. The list shows the newest cases first with up to 100 per page. Use the page controls for more results. Clear the search and filters if a ticket seems missing. Agents only see their own assignments.
 
-- Search by customer name or subject. Filter by status or category. Each page holds up to 100 tickets.
-- Look at the deadline and the latest estimate of the customer’s mood. Read their message before acting on a mood label.
-- **AI Suggest Reply** fills the editor. Review the draft and select **Send Reply**. The first staff reply moves an open case to in-progress and stops automatic replies.
-- In web chat, attach one PNG, JPG, PDF or TXT file up to 2 MB to a text message. Click the file name to download it. MongoDB stores the file with its message.
-- Mark the ticket resolved or closed. Customers with the chat open can rate it once from one to five stars. A new message starts another case.
+Open a case and read the conversation. Check the customer, category, priority, owner, deadline and mood estimate. A negative label can be wrong, so read the original words. Admins can use **Assigned to** to move a case to an active teammate.
+
+| Status | When to use it |
+| --- | --- |
+| Open | A new case waiting for a person. An automatic answer can appear while the case stays open. |
+| In progress | Someone is working on it. A first staff reply moves an open case here. |
+| Resolved | The team believes the problem is solved. The customer can rate the conversation. |
+| Closed | Work has ended. The history stays available to authorized staff. |
+
+Staff can choose status buttons manually. Changing status alone does not count as a reply. Moving a case back to an active status clears the recorded finish time. A previous human reply still counts. Resolving a case keeps its messages.
+
+**Draft reply** puts a suggestion in the editor. It can replace existing text, so save any wording you want to keep first. Confirm the facts, edit the draft and select **Send reply**. For an email case use text only. A staff reply ends automatic customer replies on that case.
+
+## How a ticket gets an owner
+
+```mermaid
+flowchart LR
+  Case["Customer asks for help"] --> Risk{"Billing, complaint, high or urgent?"}
+  Risk -->|Yes| Admin["Active admin"]
+  Risk -->|No| Staff{"Any active agents?"}
+  Staff -->|Yes| Light["Agent with fewest active cases"]
+  Staff -->|No| Admin
+  Admin -->|None available| Queue["Unassigned"]
+```
+
+The five categories are Billing, Shipping, Technical, Complaint and General. Priority goes from low through medium and high to urgent. Routing happens after the case is created. An admin may briefly see a new ticket before the owner appears. A payment question goes into the support queue. Staff must check the business's own billing system to investigate it.
 
 ## Use AI and documents
 
-Set the Groq key in the backend. The model must support JSON object mode. Under **FAQs** you can turn automatic replies and Groq processing on or off for your company.
+| What you provide | How to use it | Example |
+| --- | --- | --- |
+| FAQ | Add a specific question and a short, approved answer. Remove and recreate an outdated entry. | “What are your opening hours?” |
+| Knowledge base | Upload a nonempty TXT or Markdown file. Each company can keep 25 files, up to 100,000 characters per file. Remove and upload again to replace a guide. | A returns guide with steps, exceptions and deadlines |
+| Staff knowledge | Review the case and reply yourself if it requires an order lookup, account change or judgment. | “Where is my order?” |
 
-The app checks FAQ wording first. Groq can also select a saved answer. If no FAQ fits, it searches documents by word overlap and sends up to three passages to Groq. The model returns an answer and a supporting quote. The server checks that the quote appears in the passage and shows the file name with the answer. If it cannot answer, the chat tells the customer a team member will review the question.
+The app checks saved FAQ wording first. Groq can help choose a saved question. If there is no match, the app looks for relevant passages in company guides. For an automatic guide answer, the server checks that a quoted part appears in the selected passage and adds the file name. This check cannot prove every claim in the answer. When there is no supported answer, the chat can say a person will review it.
 
-Upload up to 25 TXT or Markdown files with up to 100,000 characters each. Use public support material. Groq may receive customer text, recent messages, FAQs and article excerpts. To replace a file, remove it and upload the corrected version.
+With the company switch on but no Groq key, basic keyword routing, direct FAQ matches and simpler draft fallbacks still work. Turning the switch off stops automatic answers and draft generation. Staff can continue to reply. Local classification and mood rules still run.
 
-Customers can choose English, Hindi, Malayalam, Tamil, Spanish, French or German. Choose a language explicitly for translation. Auto can keep an existing FAQ answer in its original language, especially when the question uses only basic Latin letters. When Groq is offline, the app uses keyword rules and saved answers.
+Only add information suitable for customers. Groq may receive customer text, recent conversation history, FAQs and selected guide passages. Keep private records and credentials out of guides. Files attached to a conversation do not become knowledge base articles.
 
-## Track response time and ratings
+## Read the reports
 
-**Insights & settings** shows all-time averages. First reply time runs from ticket creation to the first human response. Resolution time runs until staff mark the case resolved or closed. The team table credits the first responder. Ratings include submitted scores only.
+**Stats** counts all tickets, open cases, work in progress, resolved cases, active agents and new cases in the past 24 hours. It also groups tickets by category. Closed cases count toward the total, so the three visible status counts may add up to less than the total.
 
-The default target is 60 minutes. Changes apply to new tickets. Every 30 seconds the server looks for overdue cases still waiting for a human reply. It marks them urgent and assigns them to an active admin. The clock includes nights and weekends.
+**Insights & settings** covers the full saved history for this company.
+
+| Measure | What it means |
+| --- | --- |
+| First human reply | Average time from creation until the first staff message. Automatic replies do not stop this clock. |
+| Time to resolve | Average time from creation to the recorded resolved or closed time. Cases with no finish time have no duration yet. |
+| Escalated tickets | Cases that missed a human reply target and were escalated. A manually urgent ticket alone does not count. |
+| Negative sentiment | Cases whose latest stored mood estimate is negative. |
+| Customer rating | Average submitted stars and response count. No rating does not mean zero stars. |
+| First responder table | Groups answered cases by the person who first replied, even after reassignment. |
+
+The default target is 60 minutes. Admins can choose 1 to 43,200 minutes for new cases. The clock includes nights and weekends. About every 30 seconds the server checks overdue active cases. It marks each eligible case urgent and moves it to an active admin if available.
+
+**Example.** A case opens at 10 am with a 15-minute target. An automatic reply arrives at 10.01 am. The case is still waiting for a person at 10.15 am and can be escalated. If staff reply at 10.20 am and resolve it at 10.35 am, first reply time is 20 minutes and resolution time is 35 minutes.
 
 ## Connect Resend
 
-Use a verified sending domain. Add these values to `Project/Backend/.env`. Keep keys out of Git and the frontend.
+Ask the operator to follow the [Resend setup](Operations.md#connect-resend). Account links and support mail are separate features. A business can use account links without enabling incoming tickets.
 
-| Setting | What to enter |
-| --- | --- |
-| RESEND_API_KEY | Your Resend key. Incoming mail also requires read access. |
-| MAIL_FROM | Your approved sending address |
-| CLIENT_URL | The website address that opens account links |
-| MAIL_REPLY_TO | The support address set up to receive mail in Resend |
-| EMAIL_COMPANY_ID | Company ID from the Admin Panel for this inbox |
-| RESEND_WEBHOOK_SECRET | The signing secret for the Resend webhook |
+A message sent to the configured inbox opens an email case or joins the sender's active email case, even with a different subject. Only the first 5,000 characters are kept. Email attachments are skipped. **Pending** means a reply is waiting to go out. **Sent** means Resend accepted it. **Failed** means the worker exhausted its attempts. Ask the operator to check delivery before sending again.
 
-For account email, configure the first three settings. A signed-in user can select **Verify email**. On the login page, **Forgot password?** requests a reset link. Both links expire after 30 minutes and work once. Resetting a password ends earlier staff sessions. Verification is optional for sign-in.
+## Account and appearance
 
-For incoming mail, configure all six settings. Enable receiving in Resend, follow the domain setup steps and create an **email.received** webhook pointing to `https://YOUR-API-HOST/api/inbound/email`. Use a public HTTPS address for the backend. Copy the signing secret and restart the server.
+- Use **Verify email** in the workspace and follow the emailed link. Verification is optional for login.
+- On the login screen use **Forgot password?**. Open the newest reset link, choose at least eight characters and sign in again. Each link works once for 30 minutes. A password reset ends earlier staff sessions.
+- Use the theme control on the account pages, in chat or in the workspace sidebar. The browser remembers light or midnight mode. The public landing page keeps its sky design.
+- On a small screen open **Menu** to reach the sidebar. **Sign out** clears the current staff login in this browser.
+- The homepage introduction takes about 1.6 seconds. Scroll or interact to skip it. The device's reduced-motion setting makes the page and example chat appear without the entrance animation.
 
-The server verifies the webhook, retrieves the message and checks the destination. One inbox maps to one company per installation. Messages from the same sender join their active ticket. Replies return by email. The app reads the first 5,000 characters of email text and skips email attachments. A sent label means Resend accepted the request. Check Resend for final delivery.
-
-See [receiving email](https://resend.com/docs/dashboard/receiving/get-email-content), [checking signatures](https://resend.com/docs/dashboard/webhooks/verify-webhooks-requests) and [sending email](https://resend.com/docs/api-reference/emails/send-email).
-
-## Live updates and retries
-
-Socket.IO tells the browser when something changes. The browser then requests fresh data through the API. Periodic checks help recover missed changes. When hosting apps separately, set the frontend build variable `VITE_API_URL` to the backend address ending in `/api`. Set `CLIENT_URL` to the website origin and allow WebSocket traffic on `/socket.io`.
-
-The server stores pending work in MongoDB. Routing, automatic replies and outgoing ticket emails get up to five attempts when a job throws an error. Interrupted work becomes available again after two minutes. Groq errors use local fallback rules. For a failed email, check the sender address and Resend logs.
-
-## Test and troubleshoot
-
-In the backend folder, use a separate test MongoDB instance.
-
-```powershell
-$env:TEST_MONGO_URI = "mongodb://127.0.0.1:27017"
-npm test
-```
-
-The tests use sample data and simulated AI and email responses. The database test removes its temporary database. Follow the [README](../README.md) for frontend checks.
-
-| Symptom | Check |
-| --- | --- |
-| Server stops on startup | Confirm MongoDB is running and MONGO_URI and JWT_SECRET are set. |
-| No live updates | Check the API address, website origin, WebSocket proxy and backend logs. |
-| Replies stay in English | Select a language and check the Groq key, model and company AI setting. |
-| No account email | Check the verified sender, key, spam folder and Resend logs. |
-| No email ticket | Check the receiving address, company ID, webhook URL, signing secret and API permissions. |
+For server problems, missing updates or failed email, see [troubleshooting](Operations.md#troubleshooting).

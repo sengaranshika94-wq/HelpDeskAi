@@ -1,27 +1,87 @@
 # HelpDeskAI
 
-One inbox for customer chat and support email. Each new conversation becomes a ticket. HelpDeskAI assigns it to a team member, checks your FAQs and support documents, and helps staff write replies.
+[Open the app](https://helpdeskai-sengaranshika.vercel.app/) · [Try the sample inbox](https://helpdeskai-sengaranshika.vercel.app/#demo) · [View the illustrated overview](Guides/HelpdeskAI_new.pdf)
+
+HelpDeskAI gives a support team one place to answer web chats and email. A **ticket** is one customer problem. A **message** is one part of the conversation. A **workspace** holds one company's staff, tickets, answers and reports.
+
+For example, a customer asks where to find an invoice. HelpDeskAI saves the question, looks for an approved answer and sends billing cases to an admin. A person can take over, reply and mark the case resolved. The customer can then rate the chat.
 
 Built by Teen Titans with React, Express, MongoDB, Socket.IO, Groq and Resend.
 
-## Explore the app
+## Pick your starting point
 
-Open [HelpDeskAI](https://helpdeskai-sengaranshika.vercel.app/) and choose **Try the demo** to explore sample tickets and suggested replies. The demo uses made-up data. Choose **Get started** to create a workspace or **Log in** to open an existing one. Staff can switch between light and midnight themes in the sidebar.
+| I want to... | Open this |
+| --- | --- |
+| Set up a team, answer a ticket or read reports | [Support guide](Guides/AI-Support-Platform-Guide.md) |
+| Understand the whole system and trace a request through the code | [Architecture and diagrams](Guides/Architecture.md) |
+| Find a route, its inputs and who can call it | [API reference](Project/Backend/README.md) |
+| Change a screen, icon, theme or animation | [Frontend guide](Project/Frontend/README.md) |
+| Connect Groq and Resend, deploy or fix a problem | [Setup and operations](Guides/Operations.md) |
+| Explain the project in an interview | [Practice questions and code examples](Guides/HelpDeskAI-Interview-Prep.md) |
 
-## Run locally
+## What you can do
 
-Use Node.js 24 and MongoDB 7 or newer. Start MongoDB and open two PowerShell windows in the HelpDesk folder.
+| Feature | How it works |
+| --- | --- |
+| Explore before signup | **Try the demo** shows sample tickets, draft replies and guide answers. The charts use example numbers. The animated chat in **How it works** uses a script. |
+| Create a workspace | Signup creates the company and its first admin. Admins add agents, control access and manage the company's settings. |
+| Share a chat | Copy a link or embed the chat on a website. Customers need a name and a question. Email is optional. They can attach a file, choose a reply language and return to an active conversation. |
+| Handle email | With Resend configured, incoming mail opens or continues a case. Staff and automatic replies on that case go back by email. |
+| Find and assign work | Search by name or subject. Filter by status or category. New tickets get a category, priority and suggested owner automatically. Admins can change the owner. |
+| Answer common questions | Save FAQs and upload support guides. Groq can help find answers, translate replies, estimate customer mood and draft a staff response. A person reviews drafts before sending. |
+| Keep track of time | Set the deadline for a first human reply. Late active tickets become urgent and go to an active admin when available. |
+| Follow progress | Live updates keep conversations current. Check counts, response and resolution times, escalations, ratings and first responders. |
+| Manage your account | Sign in, sign out, verify email or reset a password. Use light or midnight mode. The landing page respects the device's reduced-motion preference. |
 
-1. For a new installation, copy `Project/Backend/.env.example` to `Project/Backend/.env`. If the file already exists, keep your settings. Set `MONGO_URI` to the database address and `JWT_SECRET` to a private random value.
-2. Start the backend in the first window.
+## How the pieces fit
+
+```mermaid
+flowchart TD
+  Guest["Customer with chat link"] --> UI["React website on Vercel"]
+  Team["Admin or agent"] --> UI
+  UI -->|Requests| API["Express API on Railway"]
+  API -->|Socket.IO refresh| UI
+  API <-->|Read and save| DB[("MongoDB")]
+  Jobs["Worker inside the API process"] <-->|Pick up pending work| DB
+  Jobs -->|Optional AI| Groq["Groq"]
+  API -->|Drafts and FAQ checks| Groq
+  Jobs -->|Ticket replies| Mail["Resend"]
+  API -->|Account links| Mail
+  Mail -->|Signed incoming email event| API
+  Jobs -->|Notify browsers| API
+```
+
+The website presents data. The API checks access and saves changes. A **worker** is code that runs in the background so the customer can see their ticket while assignment and automatic answers are still being prepared. [Follow a chat from click to database](Guides/Architecture.md#one-web-chat-from-start-to-finish).
+
+## Run a copy on your computer
+
+Use Node.js 24 with npm and a running MongoDB instance. MongoDB 7 is a known test version. The commands below use PowerShell. Start both terminals in the repository root. The frontend and backend have separate package files.
+
+### 1. Start the backend
 
 ```powershell
 Set-Location Project/Backend
 npm ci
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+```
+
+Edit `Project/Backend/.env`. Keep any existing settings. Set `MONGO_URI` to your development database, for example `mongodb://127.0.0.1:27017/helpdesk`. Set `JWT_SECRET` to a private random value. For a fresh installation you can generate one locally with this command.
+
+```powershell
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+```
+
+Paste the result into the backend file only. Keep `PORT=5000` and `CLIENT_URL=http://localhost:5173` for local use. Groq and Resend can stay empty for the first run.
+
+```powershell
 npm run dev
 ```
 
-3. Check the [server health page](http://localhost:5000/health). Start the website in the second window.
+Open [the health check](http://localhost:5000/health). Expect a JSON response with a status and time. A successful response confirms the server started. It says nothing about email delivery or AI availability.
+
+### 2. Start the website
+
+In the second terminal run the following commands.
 
 ```powershell
 Set-Location Project/Frontend
@@ -29,30 +89,27 @@ npm ci
 npm run dev
 ```
 
-4. Open [Create workspace](http://localhost:5173/signup). The first user becomes the company admin.
+Open [the home page](http://localhost:5173/). The development server forwards `/api` and `/socket.io` to port 5000. If a frontend `.env` already points to a hosted server, change `VITE_API_URL` to `/api` and restart Vite before testing locally.
 
-## Try it
+### 3. Try a real conversation locally
 
-- In **Admin Panel**, add an agent under **Team** and a question and answer under **FAQs**.
-- Copy the chat link and open it in a private window. Send a question with a screenshot.
-- In the staff window open **Tickets**, reply and mark the case resolved.
-- Rate the conversation in the customer window. Check **Admin Panel → Insights & settings** for the results.
+1. [Create a workspace](http://localhost:5173/signup). Use a test account.
+2. In **Admin Panel → FAQs** add “When are you open?” with the answer “Monday to Friday, 9 am to 5 pm.” Leave FAQ replies enabled.
+3. Copy the customer chat link from **Admin Panel**. Open it in a private window and ask exactly the saved question.
+4. Check **Tickets** in the admin window. Expect a new case with the customer's message. A direct FAQ match can work with no Groq key.
+5. Send a staff reply. The open case becomes **in-progress**. Select **resolved** and submit a star rating from the still-open customer window.
+6. Under **Insights & settings**, check the rating count and first human reply time.
 
-## Optional services
+## Check your changes
 
-Add settings to the backend environment and restart the server. Keep keys private.
+| Folder | Command | What to expect |
+| --- | --- | --- |
+| `Project/Frontend` | `npm run lint` | Checks JavaScript and JSX against the project's lint rules |
+| `Project/Frontend` | `npm run build` | Writes the production website to `dist/` |
+| `Project/Backend` | `npm test` | Runs automated tests. The database workflow skips unless `TEST_MONGO_URI` is set. |
 
-| Feature | Settings |
-| --- | --- |
-| AI replies, language support and sentiment | Set `GROQ_API_KEY`. The default `GROQ_MODEL` is `openai/gpt-oss-20b`. |
-| Account verification and password reset | Set `RESEND_API_KEY`, `MAIL_FROM` and `CLIENT_URL`. |
-| Incoming support email | Add the reply address, company ID and signing secret. Follow the [Resend instructions](Guides/AI-Support-Platform-Guide.md#connect-resend). |
+See [testing and recovery](Guides/Operations.md#run-the-tests) for the full database check. Use a separate test database server. Keep credentials, guest tokens and customer files out of commits and screenshots.
 
-Web chat, basic routing and direct FAQ matches work without provider accounts.
+## Current scope
 
-## Test the app
-
-- In `Project/Frontend`, run `npm run lint` and `npm run build`.
-- In `Project/Backend`, run `npm test`. Set `TEST_MONGO_URI` in the shell to include the database test. Use a local test server. The test creates and removes its own database.
-
-Read the [support guide](Guides/AI-Support-Platform-Guide.md) for workflow details and troubleshooting, or the [interview notes](Guides/HelpDeskAI-Interview-Prep.md) for code examples.
+Web chat and support email are the two ticket channels. One installation connects one incoming email address to one company. Groq and Resend are optional. WhatsApp, payment processing and paid subscriptions are outside the current app. A billing ticket records a question. It cannot issue a refund.

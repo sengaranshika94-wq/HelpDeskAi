@@ -1,15 +1,28 @@
-# Support chat walkthrough
+# Checking the sample chat
 
-The Stageshow ai-chat example supplied the window, composer, collapsing messages and streamed response. The HelpDeskAI version shows how to add an agent. It uses a branded greeting and a shorter mobile layout.
+[Website guide](../../../README.md) · [Animation script](index.tsx) · [Layout](chat.css) · [Kit license](kit/LICENSE)
 
-The question types into the composer, the guide lookup appears, the reply streams in and the sample sources appear. The scene plays once and holds its answer. Reduced motion shows the completed exchange.
+This example sits in **How it works** on the public home page. It adapts the Stageshow ai-chat example. It uses the kit's window, field, collapsing messages and word-by-word answer. The greeting, colors, compact layout and instructions for adding an agent belong to HelpDeskAI.
 
-## Review
+## What visitors should see
 
-Reviewed contact sheets at 1280 and 390 CSS pixels. The original phone window was too tall and the input lost its padding under Tailwind. The compact crop, CSS layer order and greeting now keep all meaningful text in view. The source labels stay together. These are illustrative answers and sources.
+1. The greeting appears above the composer. A question about inviting a teammate types into the field.
+2. The question moves into the conversation. The guide lookup appears briefly.
+3. The answer explains where to add a teammate. Both example source labels appear afterward.
+4. The answer stays in view. With reduced motion the finished exchange appears immediately.
 
-Both final film runs ended with the following gate result.
+The scene uses sample text. It never sends a customer message, creates an agent or calls Groq. The interactive ticket preview above it is a separate component in [Landing.jsx](../../pages/Landing.jsx).
+
+## How to review a change
+
+Run the website and open [the setup section](http://localhost:5173/#setup). Reload at 1280 and 390 CSS pixels. Check the first frame, send, lookup, completed answer and reduced-motion state. Resize between widths. Confirm that the header, question, answer and source names all fit. Check that the surrounding page has no horizontal scrollbar.
+
+Keep the final state in `poster` consistent with the script and `WORDS`. The desktop stage is 480 by 380. Below a container width of 425 the compact stage is 358 by 324. A narrow container scales that design to fit.
+
+## Previous rehearsal
+
+The initial phone window was too tall and Tailwind changed the field padding. The compact crop and stylesheet order fixed those problems. The greeting alignment and field spacing were also adjusted. Both final Stageshow recordings ended with this result.
 
 > rehearsal passed (necessary, not sufficient: references/verify.md and the fresh eye in review.md still stand)
 
-The recording reported sampling gaps at both widths, so continuous motion coverage was inconclusive. Checked the captured frames and reduced-motion state in Chromium. Physical devices and other browser engines were not tested.
+Captured frames and reduced motion were reviewed in Chromium. Sampling gaps prevented continuous frame coverage. Physical phones and other browser engines were outside that check.

@@ -1,29 +1,53 @@
 # HelpDeskAI | Cognizant interview practice
 
-Use this as a mock interview based on your résumé and project code. These are practice questions, not a verified Cognizant question bank. Cover the answer and speak for 20–40 seconds per question. Start with 1–10, 16, 21–24 and 31.
+[Project home](../README.md) · [Architecture diagrams](Architecture.md) · [API reference](../Project/Backend/README.md) · [Testing](Operations.md#run-the-tests)
+
+Use these 35 questions to practice explaining the code in your own words. They are practice prompts. No employer has verified them. Cover each answer and try a 20 to 40 second reply. For a short session start with questions 1 to 10, 16, 21 to 24 and 31.
+
+## A three-minute demonstration
+
+| Time | Show | Explain |
+| --- | --- | --- |
+| First minute | Open the homepage and choose **Try the demo**. Then open a test workspace. | The homepage uses sample data. The signed-in inbox reads saved cases. |
+| Second minute | Open a chat link in another window and send a sample question. | The first request saves the case. Background work chooses an owner and checks for an answer. |
+| Third minute | Reply as staff, resolve, rate in the chat and open reports. | Only a human reply stops the response clock. The rating belongs to the case. |
+
+## Words you may be asked to explain
+
+- **API** means the requests a client can send to a server.
+- **CRUD** means create, read, update and delete.
+- **JWT** is a signed token the server checks to identify a staff session.
+- **Cache** means a temporary copy of data. Refreshing it asks the server for the latest version.
+- **Webhook** means one service sends an event to an address another service provides.
+- **Index** is a database lookup aid. It can speed up reads but adds work when data changes.
+- **Idempotency** means repeating a request has the same effect as doing it once. The app uses stable identifiers for email retries.
+- **SLA** here means a target for the first human response. The timer counts elapsed minutes.
 
 ## Your introduction
 
 **1. Tell me about your project.**
 
-“During a hackathon, our team built HelpDeskAI to help businesses keep track of customer queries. A customer can open a company’s chat link without creating an account. Their first question creates a ticket, and the conversation stays linked to it. The system can answer common questions from company FAQs and route tickets to support staff. My main work was developing backend APIs, connecting Express to MongoDB through Mongoose, and implementing ticket CRUD operations. I also worked on frontend integration and debugging. For example, I can walk you through how we save a question and how an agent resolves it.”
+“During a hackathon, our team built HelpDeskAI to help businesses keep track of customer queries. A customer can open a company’s chat link without creating an account. Their first question creates a ticket, and the conversation stays linked to it. The system can answer common questions from company FAQs and route tickets to support staff. The browser uses React, the server uses Express and the records live in MongoDB. For example, I can walk you through how we save a question and how an agent resolves it.”
 
 **2. What did you personally contribute?**
 
-Use “I” for the work you did and “we” for the team. Your résumé supports backend APIs, database connectivity, CRUD, integration and debugging. Pick one endpoint you actually worked on. Explain its input, database query, response and one failure case. Credit whoever owned the AI work if it was a teammate.
+Use “I” for the work you did and “we” for the team. Mention only contributions you can demonstrate. Pick one endpoint you actually worked on. Explain its input, database query, response and one failure case. Credit whoever owned the AI work if it was a teammate.
 
 **3. Explain the architecture on a whiteboard.**
 
-~~~text
-Customer chat (React + Socket.IO)        Staff dashboard (React + Axios)
-             \                              /
-                 HTTP requests with JSON
-                          |
-                 Node.js + Express
-                  /               \
-          Mongoose                 FAQ rules / optional Groq
-             |
-          MongoDB
+~~~mermaid
+flowchart TD
+  Customer["Customer chat"] --> API["Express API"]
+  Staff["Staff workspace"] --> API
+  Email["Resend"] -->|Signed webhook| API
+  API <--> DB[("MongoDB")]
+  DB <--> Worker["Background work"]
+  Worker --> Groq["Groq"]
+  Worker -->|Email replies| Email
+  API --> Socket["Socket.IO"]
+  Worker --> Socket
+  Socket -->|Refresh| Customer
+  Socket -->|Refresh| Staff
 ~~~
 
 Node.js runs JavaScript on the server. Express handles HTTP routing and middleware. Mongoose maps JavaScript objects to MongoDB documents and defines validation rules. The browser talks to the API. Database credentials stay on the server.
@@ -50,17 +74,17 @@ A ticket is the case, including status, ownership, priority and subject. A messa
 |---|---|---|---|
 | Create | POST /api/tickets | Ticket.create | Public chat |
 | Read list | GET /api/tickets?status=open | Ticket.find | Staff, filtered by company and agent assignment |
-| Read one | GET /api/tickets/:id | Ticket.findOne | Staff in the company |
-| Update | PATCH /api/tickets/:id | Ticket.findOneAndUpdate | Staff in the company |
+| Read one | GET /api/tickets/:id | Ticket.findOne | Admin or assigned agent |
+| Update | PATCH /api/tickets/:id | Ticket.findOneAndUpdate | Admin or assigned agent |
 | Delete | DELETE /api/tickets/:id | Ticket.findOneAndDelete | Company admin |
 
 **7. Write the update query and explain every part.**
 
-Simplified status-only example. Assume the route has verified the JWT and validated the input.
+Simplified status-only example. Assume the route has verified the staff token and validated the input. The shared filter adds the agent assignment check.
 
 ~~~js
 const ticket = await Ticket.findOneAndUpdate(
-  { _id: req.params.id, companyId: req.user.companyId },
+  { _id: req.params.id, ...ticketScope(req.user) },
   { $set: { status: req.body.status } },
   { returnDocument: "after", runValidators: true }
 )
@@ -68,7 +92,7 @@ if (!ticket) return res.status(404).json({ message: "Ticket not found" })
 return res.json(ticket)
 ~~~
 
-The filter checks both ticket identity and company ownership. $set changes one field. returnDocument selects the updated document. runValidators checks rules such as the allowed status values. The actual route allows status, category, priority and assignedTo. Only admins can assign active team members from the same company.
+The filter checks the ticket ID and company. For agents it also checks the owner. $set changes one field. returnDocument selects the updated document. runValidators checks rules such as the allowed status values. The actual route allows status, category, priority and assignedTo. Only admins can assign active team members from the same company.
 
 **8. Why PATCH instead of PUT? Is resolving the same as deleting?**
 
@@ -163,7 +187,7 @@ The frontend submits both records together. The server removes the ticket if sav
 
 **21. How does login work?**
 
-Signup creates a company and admin. Passwords are hashed with bcryptjs using cost 12. Login checks that the account is active and compares the submitted password with the hash. The signed JWT contains userId, companyId, role and name and expires in seven days. Axios adds it as a Bearer token. Express verifies it using JWT_SECRET. A signed JWT payload is readable, so keep secrets out of it.
+Signup creates a company and admin. Passwords are hashed with bcryptjs using cost 12. Login checks that the account is active and compares the submitted password with the hash. The signed JWT carries the staff identity, company, role and session version and expires in seven days. Axios adds it as a Bearer token. Express verifies it using JWT_SECRET. A signed JWT payload is readable, so keep secrets out of it.
 
 **22. How does a customer chat without login?**
 
@@ -207,7 +231,7 @@ Socket.IO sends a refresh signal when a conversation changes. The browser fetche
 
 Use a real example. “During the hackathon, [specific symptom] affected [user]. I was responsible for [task]. I reproduced it, checked [network response or server log], found [cause] and changed [specific code]. I verified it by [repeatable test]. The result was [observed outcome].” Be ready to explain what a teammate did and what you personally changed.
 
-Practice scenario if asked how you *would* debug a blank conversation after refresh. Inspect the saved ticket ID and guest session, check the session response, then check the messages request. If the API returns data, inspect React state and the last-message cursor. If the database has a ticket but no messages, check saveFirstMessage and the server response.
+Practice scenario if asked how you *would* debug a blank conversation after refresh. Inspect the saved ticket ID and guest session, check the guest messages request and its status header. If the API returns data, inspect React state and the last-message cursor. If the database has a ticket but no messages, check saveFirstMessage and the server response.
 
 **32. How would you debug a frontend that works in Postman but fails in the browser?**
 
@@ -236,7 +260,19 @@ The backend test command runs provider tests and includes a database workflow wh
 
 Choose one actual team decision. Explain what you prioritized, how you agreed on an API request and response format, how you handled integration, and what you postponed. Give an observable result such as a working demo if that happened. Avoid invented performance numbers.
 
-## New features to explain
+## Trace one feature from screen to database
+
+A useful interview question is “What exactly happens when I click Send reply?” Walk through the request in order.
+
+1. [TicketDetail.jsx](../Project/Frontend/src/pages/TicketDetail.jsx) collects the ticket ID, text and optional file. [axios.js](../Project/Frontend/src/api/axios.js) adds the staff token.
+2. [server.js](../Project/Backend/server.js) sends the request to [messages.js](../Project/Backend/routes/messages.js). The route checks identity, assignment and the attachment.
+3. The handler creates a Message and records the first human response on the Ticket if needed. Email tickets also get a delivery job.
+4. [live.js](../Project/Backend/services/live.js) sends a refresh signal. The chat asks for messages newer than the last ID it has seen.
+5. [workspace.js](../Project/Backend/routes/workspace.js) uses the first response time and first responder in reports.
+
+If asked how to test it, show the staff response code, the guest's updated conversation and the change from open to in-progress. Then show that another agent cannot read that ticket.
+
+## Features to explain
 
 - **Resend** sends verification and password reset links. The server stores a hash of each token. Each link works once for 30 minutes. A password reset invalidates older sessions.
 - **Support email** arrives through a signed webhook. The app checks the signature, fetches the message through Resend and uses the email ID to avoid duplicates.
@@ -260,3 +296,12 @@ Choose one actual team decision. Explain what you prioritized, how you agreed on
 3. [Login](../Project/Backend/routes/auth.js), [JWT verification](../Project/Backend/middleware/auth.js) and [role checks](../Project/Backend/middleware/roleCheck.js)
 4. [AI and assignment](../Project/Backend/routes/ai.js) and [dashboard statistics](../Project/Backend/routes/users.js)
 5. [Customer chat](../Project/Frontend/src/pages/CustomerChat.jsx) and [staff ticket detail](../Project/Frontend/src/pages/TicketDetail.jsx)
+
+
+## Questions about the interface
+
+**Why does the dashboard move before the app loads any customer data?** The public preview uses built-in examples. A CSS delay spaces out eight entrances, 150 milliseconds apart. The last entrance lasts 550 milliseconds. The signed-in screens read actual company data through the API.
+
+**How does the walkthrough work?** A small React scene types an example question and reveals an answer word by word. It plays once on screen. The still version shows the completed answer for people who prefer less motion.
+
+**How would you explain the main trade-offs?** Browser storage makes it easy to resume a session, so protect the device and keep tokens private. A worker in the API process is simple to run but shares its uptime. Text matching makes document search easy to inspect, but two questions with different wording may miss each other.
