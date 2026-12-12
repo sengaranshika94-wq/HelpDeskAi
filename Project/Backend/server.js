@@ -2,7 +2,12 @@ import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
-import dotenv from "dotenv";
+import "dotenv/config";
+import { attachLive } from "./services/live.js";
+import { startJobs } from "./services/jobs.js";
+import account from "./routes/account.js";
+import workspace from "./routes/workspace.js";
+import inbound from "./routes/inbound.js";
 import connectDB from "./config/db.js";
 
 // Routes import
@@ -12,13 +17,18 @@ import messageRoutes from "./routes/messages.js";
 import userRoutes from "./routes/users.js";
 import aiRoutes from "./routes/ai.js";
 
-// Load environment variables before app setup.
-dotenv.config();
+if (!process.env.JWT_SECRET?.trim() || !process.env.MONGO_URI?.trim()) {
+  throw new Error("Set JWT_SECRET and MONGO_URI in the backend environment.");
+}
 
 // Connect database.
-connectDB();
+await connectDB();
 
 const app = express();
+// Count the hosting proxy when applying per-client request limits.
+if (process.env.RENDER || process.env.RAILWAY_ENVIRONMENT || process.env.TRUST_PROXY === "1") {
+  app.set("trust proxy", 1);
+}
 
 // Security middleware.
 app.use(helmet());
@@ -27,9 +37,11 @@ app.use(
   cors({
     origin: process.env.CLIENT_URL || "http://localhost:5173",
     credentials: true,
+    exposedHeaders: ["X-Ticket-Status", "X-Has-More"],
   }),
 );
 
+app.use("/api/inbound", express.raw({ type: "application/json", limit: "1mb" }), inbound);
 // JSON parser.
 app.use(express.json({ limit: "10mb" }));
 
@@ -56,12 +68,19 @@ const limiter = rateLimit({
   max: 600,
   standardHeaders: true,
   legacyHeaders: false,
-  skip: (req) => Boolean(req.headers.authorization),
+  skip: (req) => req.method === "GET",
   message: { message: "Too many requests. Please try again shortly." },
 });
 app.use("/api/", limiter);
+app.use("/api/", rateLimit({
+  windowMs: 60_000,
+  limit: 600,
+  skip: (req) => req.method !== "GET",
+}));
 
 // ── Routes ──────────────────────────────────────────────────────
+app.use("/api/account", account);
+app.use("/api/workspace", workspace);
 app.use("/api/auth", authRoutes);
 app.use("/api/tickets", ticketRoutes);
 app.use("/api/messages", messageRoutes);
@@ -88,7 +107,9 @@ app.use((err, req, res, next) => {
 
 // ── Server Start ─────────────────────────────────────────────────
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
-  console.log(`🚀 Server: http://localhost:${PORT}`);
-  console.log(`📊 Health: http://localhost:${PORT}/health`);
+export const server = app.listen(PORT, () => {
+  console.log(`HelpdeskAI listening on port ${server.address().port}`);
 });
+
+attachLive(server);
+export const stopJobs = startJobs(server);

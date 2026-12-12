@@ -1,7 +1,7 @@
 import axios from "axios";
 
 const envBaseUrl = import.meta.env.VITE_API_URL?.trim();
-const normalizedBaseUrl = envBaseUrl
+export const normalizedBaseUrl = envBaseUrl
   ? envBaseUrl.replace(/\/+$/, "")
   : "/api";
 

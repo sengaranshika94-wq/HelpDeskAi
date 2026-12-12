@@ -1,8 +1,10 @@
+import TicketInfo from "../components/TicketInfo";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import api from "../api/axios";
-import { StatusBadge, PriorityDot, timeAgo } from "../components/StatusBadge";
+import { StatusBadge, PriorityDot } from "../components/StatusBadge";
+import { timeAgo } from "../components/timeAgo";
 import LoadingSpinner from "../components/LoadingSpinner";
 
 export default function Tickets() {
@@ -10,31 +12,26 @@ export default function Tickets() {
   const [categoryFilter, setCategoryFilter] = useState("");
   const [searchText, setSearchText] = useState("");
 
+  const [page, setPage] = useState(1);
   const {
-    data: tickets = [],
+    data,
     isLoading,
     isError,
     refetch,
   } = useQuery({
-    queryKey: ["tickets", statusFilter, categoryFilter],
+    queryKey: ["tickets", statusFilter, categoryFilter, searchText, page],
     queryFn: async () => {
-      const params = new URLSearchParams();
+      const params = new URLSearchParams({ page, search: searchText });
       if (statusFilter) params.append("status", statusFilter);
       if (categoryFilter) params.append("category", categoryFilter);
-      const { data } = await api.get(`/tickets?${params.toString()}`);
-      return data;
+      const response = await api.get(`/tickets?${params.toString()}`);
+      return { tickets: response.data, more: response.headers["x-has-more"] === "true" };
     },
-    refetchInterval: 5000,
+    refetchInterval: 30000,
   });
 
-  const filtered = tickets.filter(
-    (t) =>
-      !searchText ||
-      t.subject.toLowerCase().includes(searchText.toLowerCase()) ||
-      t.customerName.toLowerCase().includes(searchText.toLowerCase()),
-  );
+  const filtered = data?.tickets || [];
 
-  if (isLoading) return <LoadingSpinner text="Loading tickets..." />;
 
   return (
     <div>
@@ -59,7 +56,7 @@ export default function Tickets() {
           type="text"
           placeholder="🔍 Search tickets..."
           value={searchText}
-          onChange={(e) => setSearchText(e.target.value)}
+          onChange={(e) => { setPage(1); setSearchText(e.target.value); }}
           className="px-4 py-2 border border-slate-200 rounded-xl text-sm bg-white
                      focus:outline-none focus:ring-2 focus:ring-blue-500 w-full sm:w-56"
         />
@@ -92,7 +89,7 @@ export default function Tickets() {
           <select
             key={i}
             value={value}
-            onChange={(e) => onChange(e.target.value)}
+            onChange={(e) => { setPage(1); onChange(e.target.value); }}
             className="px-4 py-2 border border-slate-200 rounded-xl text-sm bg-white
                        focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-700">
             {options.map(([val, label]) => (
@@ -113,7 +110,7 @@ export default function Tickets() {
       )}
 
       {/* Ticket List */}
-      {filtered.length === 0 ? (
+      {isLoading ? <LoadingSpinner /> : filtered.length === 0 ? (
         <div className="app-card rounded-2xl p-16 text-center">
           <div className="text-5xl mb-4">📭</div>
           <p className="text-(--text-main) font-semibold">No tickets yet</p>
@@ -143,6 +140,7 @@ export default function Tickets() {
                   {ticket.assignedTo &&
                     ` · Assigned: ${ticket.assignedTo.name}`}
                 </p>
+                <TicketInfo ticket={ticket} />
               </div>
 
               {/* Badges */}
@@ -162,6 +160,13 @@ export default function Tickets() {
             </Link>
           ))}
         </div>
+      )}
+      {(page > 1 || data?.more) && (
+        <nav className="flex justify-center gap-4 mt-4">
+          <button disabled={page === 1} onClick={() => setPage(page - 1)}>Previous</button>
+          <span>Page {page}</span>
+          <button disabled={!data?.more} onClick={() => setPage(page + 1)}>Next</button>
+        </nav>
       )}
     </div>
   );

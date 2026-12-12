@@ -9,6 +9,7 @@ export default defineConfig({
     port: 5173,
     proxy: {
       // Development mein API calls backend pe proxy karo
+      "/socket.io": { target: "http://localhost:5000", ws: true },
       "/api": {
         target: "http://localhost:5000",
         changeOrigin: true,

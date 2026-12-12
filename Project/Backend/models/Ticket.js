@@ -2,6 +2,18 @@ import mongoose from "mongoose";
 
 const ticketSchema = new mongoose.Schema(
   {
+    channel: { type: String, default: "web" },
+    contact: String,
+    language: { type: String, default: "Auto" },
+    sentiment: String,
+    rating: { type: Number, min: 1, max: 5 },
+    firstReplyAt: Date,
+    firstResponder: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+    resolvedAt: Date,
+    dueAt: { type: Date, index: true },
+    escalatedAt: Date,
+    routeAt: { type: Date, index: true },
+    routeAttempts: { type: Number, default: 0 },
     companyId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Company",
@@ -53,6 +65,12 @@ const ticketSchema = new mongoose.Schema(
   },
   { timestamps: true },
 );
+
+// Keep one active email thread per sender even on simultaneous deliveries.
+ticketSchema.index({ companyId: 1, channel: 1, contact: 1 }, {
+  unique: true,
+  partialFilterExpression: { channel: "email", status: { $in: ["open", "in-progress"] } },
+});
 
 // Keep common ticket list queries fast.
 ticketSchema.index({ companyId: 1, status: 1, createdAt: -1 });

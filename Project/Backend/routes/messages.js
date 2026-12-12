@@ -2,7 +2,10 @@ import express from "express";
 import mongoose from "mongoose";
 import Message from "../models/Message.js";
 import Ticket from "../models/Ticket.js";
-import protect from "../middleware/auth.js";
+import { attachment } from "../middleware/attachment.js";
+import { notify } from "../services/live.js";
+import { outbound } from "../services/channels.js";
+import protect, { ticketScope } from "../middleware/auth.js";
 
 const router = express.Router();
 
@@ -13,6 +16,9 @@ router.get("/ticket/:ticketId", protect, async (req, res) => {
       return res.status(400).json({ message: "Invalid ticket ID" });
     }
 
+    if (!(await Ticket.exists({ _id: req.params.ticketId, ...ticketScope(req.user) }))) {
+      return res.status(404).json({ message: "Ticket not found." });
+    }
     const messages = await Message.find({
       ticketId: req.params.ticketId,
       companyId: req.user.companyId,
@@ -25,7 +31,7 @@ router.get("/ticket/:ticketId", protect, async (req, res) => {
 });
 
 // Agent message endpoint.
-router.post("/", protect, async (req, res) => {
+router.post("/", protect, attachment, async (req, res) => {
   try {
     const { ticketId, content } = req.body;
 
@@ -36,26 +42,35 @@ router.post("/", protect, async (req, res) => {
     // Verify ticket is company's
     const ticket = await Ticket.findOne({
       _id: ticketId,
-      companyId: req.user.companyId,
+      ...ticketScope(req.user),
     });
 
     if (!ticket) {
       return res.status(404).json({ message: "Ticket not found." });
     }
 
+    if (req.file && ticket.channel === "email") {
+      return res.status(400).json({ message: "Email replies support text only." });
+    }
     const message = await Message.create({
       ticketId,
+      attachment: req.file,
+      ...outbound(ticket),
       companyId: req.user.companyId,
       sender: "agent",
       senderName: req.user.name,
       content: content.trim(),
     });
 
+    await Ticket.updateOne({ _id: ticketId, firstReplyAt: null }, {
+      firstReplyAt: message.createdAt, firstResponder: req.user.userId,
+    });
     // Move new tickets into in-progress after first agent reply.
     if (ticket.status === "open") {
-      await Ticket.findByIdAndUpdate(ticketId, { status: "in-progress" });
+      await Ticket.updateOne({ _id: ticketId, status: "open" }, { status: "in-progress" });
     }
 
+    notify(ticket);
     res.status(201).json(message);
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -63,11 +78,13 @@ router.post("/", protect, async (req, res) => {
 });
 
 // Customer message endpoint (no login).
-router.post("/customer", async (req, res) => {
+router.post("/customer", attachment, async (req, res) => {
   try {
-    const { ticketId, companyId, customerName, content, guestToken } = req.body;
+    const { ticketId, companyId, content, guestToken } = req.body;
 
-    if (!ticketId || !companyId || !customerName || !content?.trim() || !guestToken) {
+    if (!mongoose.isObjectIdOrHexString(ticketId) || !mongoose.isObjectIdOrHexString(companyId) ||
+        typeof content !== "string" || !content.trim() || content.length > 5000 ||
+        typeof guestToken !== "string" || !guestToken) {
       return res.status(400).json({ message: "Missing required fields." });
     }
 
@@ -86,38 +103,13 @@ router.post("/customer", async (req, res) => {
       ticketId,
       companyId,
       sender: "customer",
-      senderName: customerName.trim(),
+      attachment: req.file,
+      jobAt: new Date(),
+      senderName: ticket.customerName,
       content: content.trim(),
     });
 
-    res.status(201).json(message);
-  } catch (error) {
-    res.status(500).json({ message: error.message });
-  }
-});
-
-// AI message endpoint for public customer flow.
-router.post("/ai", async (req, res) => {
-  try {
-    const { ticketId, companyId, content, guestToken, senderName } = req.body;
-
-    if (!ticketId || !companyId || !content?.trim() || !guestToken) {
-      return res.status(400).json({ message: "Missing required fields." });
-    }
-
-    const ticket = await Ticket.findOne({ _id: ticketId, companyId, guestToken });
-    if (!ticket) {
-      return res.status(404).json({ message: "Ticket not found." });
-    }
-
-    const message = await Message.create({
-      ticketId,
-      companyId,
-      sender: "ai",
-      senderName: senderName?.trim() || "HelpdeskAI",
-      content: content.trim(),
-    });
-
+    notify(ticket);
     res.status(201).json(message);
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -128,13 +120,14 @@ router.post("/ai", async (req, res) => {
 router.get("/customer/:ticketId", async (req, res) => {
   try {
     const { ticketId } = req.params;
-    const { guestToken, after } = req.query;
+    const { after } = req.query;
+    const guestToken = req.get("X-Guest-Token") || req.query.guestToken;
 
-    if (!mongoose.Types.ObjectId.isValid(ticketId) || !guestToken) {
+    if (!mongoose.Types.ObjectId.isValid(ticketId) || typeof guestToken !== "string" || !guestToken) {
       return res.status(400).json({ message: "Invalid request." });
     }
 
-    const ticket = await Ticket.findOne({ _id: ticketId, guestToken }).select("_id");
+    const ticket = await Ticket.findOne({ _id: ticketId, guestToken }).select("status");
     if (!ticket) {
       return res.status(404).json({ message: "Session not found." });
     }
@@ -144,7 +137,8 @@ router.get("/customer/:ticketId", async (req, res) => {
       filter._id = { $gt: new mongoose.Types.ObjectId(after) };
     }
 
-    const messages = await Message.find(filter).sort({ createdAt: 1 }).limit(100);
+    const messages = await Message.find(filter).sort({ _id: 1 }).limit(100);
+    res.set("X-Ticket-Status", ticket.status);
     res.json(messages);
   } catch (error) {
     res.status(500).json({ message: error.message });

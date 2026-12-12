@@ -2,6 +2,8 @@ import mongoose from "mongoose";
 
 const companySchema = new mongoose.Schema(
   {
+    slaMinutes: { type: Number, default: 60, min: 1, max: 43200 },
+    articles: [{ title: String, text: String }],
     name: {
       type: String,
       required: [true, "Company ka naam zaroori hai"],

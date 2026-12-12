@@ -1,6 +1,7 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import useAuthStore from "../store/authStore";
-import { useTheme } from "../context/theme";
+import { useTheme } from "../context/useTheme";
 
 const navItems = [
   { path: "/tickets", label: "Tickets", icon: "🎫", adminOnly: false },
@@ -13,7 +14,9 @@ export default function Sidebar({ isOpen = false, onClose = () => {} }) {
   const { isMidnight, toggleTheme } = useTheme();
   const navigate = useNavigate();
 
+  const client = useQueryClient();
   const handleLogout = () => {
+    client.clear();
     logout();
     navigate("/login");
   };

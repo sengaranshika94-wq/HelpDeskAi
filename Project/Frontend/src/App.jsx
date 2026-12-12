@@ -1,3 +1,4 @@
+import Account from "./pages/Account";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import PrivateRoute from "./components/PrivateRoute";
 import Login from "./pages/Login";
@@ -12,7 +13,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <Routes>
-        {/* Public routes */}
+        <Route path="/account" element={<Account />} />
         <Route
           path="/login"
           element={<Login />}

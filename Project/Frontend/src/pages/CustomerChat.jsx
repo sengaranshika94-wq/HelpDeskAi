@@ -1,335 +1,153 @@
+import { connectLive } from "../api/live";
+import { Download, FilePicker } from "../components/Files";
 import { useState, useEffect, useRef } from "react";
 import { useParams } from "react-router-dom";
-import { useTheme } from "../context/theme";
+import { useTheme } from "../context/useTheme";
 
+import axios from "axios";
+import { normalizedBaseUrl as API_URL } from "../api/axios";
+
+const guest = axios.create({ baseURL: API_URL, timeout: 15000 });
 const getSessionKey = (companyId) => `helpdesk_customer_session_${companyId}`;
 
 export default function CustomerChat() {
   const { companyId } = useParams();
+  return <CompanyChat key={companyId} companyId={companyId} />;
+}
+
+function CompanyChat({ companyId }) {
   const { isMidnight, toggleTheme } = useTheme();
-  const [step, setStep] = useState("form");
-  const [customerInfo, setCustomerInfo] = useState({ name: "", email: "" });
+  const sessionKey = getSessionKey(companyId);
+  const [session, setSession] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem(sessionKey)) || null;
+    } catch {
+      return null;
+    }
+  });
+  const [customerInfo, setCustomerInfo] = useState({
+    name: session?.customerName || "", email: session?.customerEmail || "",
+  });
+  const [language, setLanguage] = useState(session?.language || "Auto");
+  const [attachment, setAttachment] = useState(null);
+  const [rating, setRating] = useState(null);
   const [message, setMessage] = useState("");
-  const [ticketId, setTicketId] = useState(null);
-  const [guestToken, setGuestToken] = useState("");
   const [messages, setMessages] = useState([]);
-  const [lastMessageId, setLastMessageId] = useState(null);
-  const [ticketStatus, setTicketStatus] = useState("open");
+  const [finished, setFinished] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [offline, setOffline] = useState(false);
   const messagesEndRef = useRef(null);
-
-  const API_URL = import.meta.env.VITE_API_URL;
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  const clearActiveTicketState = () => {
-    setTicketId(null);
-    setGuestToken("");
-    setMessages([]);
-    setLastMessageId(null);
-    setTicketStatus("open");
-    localStorage.removeItem(getSessionKey(companyId));
-  };
-
-  const fetchAiReplyAndSave = async ({
-    activeTicketId,
-    activeGuestToken,
-    customerText,
-  }) => {
-    const aiReplyRes = await fetch(`${API_URL}/ai/customer-reply`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        ticketId: activeTicketId,
-        companyId,
-        customerMessage: customerText,
-        guestToken: activeGuestToken,
-      }),
-    });
-
-    const aiReplyData = aiReplyRes.ok ? await aiReplyRes.json() : {};
-    const aiReplyContent =
-      aiReplyData?.reply ||
-      "Thank you for your message. Our support team will assist you shortly.";
-
-    const aiMessageRes = await fetch(`${API_URL}/messages/ai`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        ticketId: activeTicketId,
-        companyId,
-        content: aiReplyContent,
-        guestToken: activeGuestToken,
-        senderName: "HelpdeskAI",
-      }),
-    });
-
-    const aiMessageData = aiMessageRes.ok ? await aiMessageRes.json() : null;
-    return { aiReplyContent, aiMessageData };
-  };
-
-  const createTicketAndStartConversation = async (initialMessage) => {
-    const ticketRes = await fetch(`${API_URL}/tickets`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        companyId,
-        customerName: customerInfo.name.trim(),
-        customerEmail: customerInfo.email.trim(),
-        subject: initialMessage.substring(0, 80),
-        firstMessage: initialMessage,
-      }),
-    });
-    if (!ticketRes.ok) throw new Error("Ticket could not be created.");
-
-    const ticket = await ticketRes.json();
-    setTicketId(ticket._id);
-    setGuestToken(ticket.guestToken);
-    setTicketStatus(ticket.status || "open");
-    setStep("chat");
-
-    localStorage.setItem(
-      getSessionKey(companyId),
-      JSON.stringify({
-        ticketId: ticket._id,
-        guestToken: ticket.guestToken,
-        customerName: customerInfo.name.trim(),
-        customerEmail: customerInfo.email.trim(),
-      }),
-    );
-
-    const firstMessageRes = await fetch(`${API_URL}/messages/customer`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        ticketId: ticket._id,
-        companyId,
-        customerName: customerInfo.name.trim(),
-        content: initialMessage,
-        guestToken: ticket.guestToken,
-      }),
-    });
-    const firstMessageData = firstMessageRes.ok ? await firstMessageRes.json() : null;
-
-    const { aiReplyContent, aiMessageData } = await fetchAiReplyAndSave({
-      activeTicketId: ticket._id,
-      activeGuestToken: ticket.guestToken,
-      customerText: initialMessage,
-    });
-
-    setMessages([
-      {
-        sender: "customer",
-        content: initialMessage,
-        senderName: customerInfo.name,
-        _id: firstMessageData?._id,
-      },
-      {
-        sender: "ai",
-        content: aiReplyContent,
-        senderName: "HelpdeskAI",
-        _id: aiMessageData?._id,
-      },
-    ]);
-    const lastKnownId = aiMessageData?._id || firstMessageData?._id || null;
-    if (lastKnownId) setLastMessageId(lastKnownId);
-  };
-
-  // Restore customer session from local storage after reload.
   useEffect(() => {
-    if (!companyId) return;
-
-    const restoreSession = async () => {
-      try {
-        const rawSession = localStorage.getItem(getSessionKey(companyId));
-        if (!rawSession) return;
-        const session = JSON.parse(rawSession);
-
-        if (!session?.ticketId || !session?.guestToken) return;
-
-        const sessionRes = await fetch(
-          `${API_URL}/tickets/customer/session/${session.ticketId}?guestToken=${session.guestToken}`,
-        );
-        if (!sessionRes.ok) {
-          localStorage.removeItem(getSessionKey(companyId));
-          return;
-        }
-
-        setCustomerInfo({
-          name: session.customerName || "",
-          email: session.customerEmail || "",
-        });
-        const sessionData = await sessionRes.json();
-        if (sessionData?.status === "resolved" || sessionData?.status === "closed") {
-          localStorage.removeItem(getSessionKey(companyId));
-          return;
-        }
-        setTicketId(session.ticketId);
-        setGuestToken(session.guestToken);
-        setTicketStatus(sessionData?.status || "open");
-        setStep("chat");
-      } catch {
-        localStorage.removeItem(getSessionKey(companyId));
-      }
-    };
-
-    restoreSession();
-  }, [companyId, API_URL]);
-
-  // Fast incremental sync for near real-time agent/customer updates.
-  useEffect(() => {
-    if (step !== "chat" || !ticketId || !guestToken) return;
-
-    const syncMessages = async () => {
-      try {
-        const sessionRes = await fetch(
-          `${API_URL}/tickets/customer/session/${ticketId}?guestToken=${guestToken}`,
-        );
-        if (sessionRes.ok) {
-          const sessionData = await sessionRes.json();
-          setTicketStatus(sessionData.status || "open");
-          if (sessionData.status === "resolved" || sessionData.status === "closed") {
-            clearActiveTicketState();
-            return;
-          }
-        }
-
-        const params = new URLSearchParams({ guestToken });
-        if (lastMessageId) params.set("after", lastMessageId);
-        const res = await fetch(
-          `${API_URL}/messages/customer/${ticketId}?${params}`,
-        );
-
-        if (!res.ok) return;
-        const data = await res.json();
-        if (data.length === 0) return;
-
-        const normalized = data.map((m) => ({
-          sender: m.sender,
-          content: m.content,
-          senderName: m.senderName,
-          _id: m._id,
-        }));
-
-        setMessages((prev) => {
-          const existing = new Set(prev.map((msg) => msg._id));
-          const next = [...prev];
-          normalized.forEach((msg) => {
-            if (!existing.has(msg._id)) next.push(msg);
-          });
-          return next;
-        });
-        const last = normalized[normalized.length - 1];
-        if (last?._id) {
-          setLastMessageId(last._id);
-        }
-      } catch (e) {
-        e;
-        // Ignore temporary network failures.
-      }
-    };
-
-    syncMessages();
-    const interval = setInterval(syncMessages, 1200);
-
-    return () => clearInterval(interval);
-  }, [step, ticketId, guestToken, lastMessageId, API_URL]);
-
-  const startChat = async (e) => {
-    e.preventDefault();
-    if (!customerInfo.name.trim() || !message.trim()) return;
-
-    setLoading(true);
-    setError("");
-
-    try {
-      await createTicketAndStartConversation(message.trim());
-      setMessage("");
-    } catch (err) {
-      err;
-      setError("Something went wrong. Please try again.");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const sendMessage = async (e) => {
-    e.preventDefault();
-    if (!message.trim()) return;
-
-    const sentMessage = message.trim();
-    setError("");
-    if (!ticketId) {
-      try {
-        setLoading(true);
-        await createTicketAndStartConversation(sentMessage);
-        setMessage("");
-      } catch {
-        setError("Something went wrong. Please try again.");
-      } finally {
-        setLoading(false);
-      }
-      return;
-    }
-
-    setMessage("");
-
-    try {
-      const sendRes = await fetch(`${API_URL}/messages/customer`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ticketId,
-          companyId,
-          customerName: customerInfo.name.trim(),
-          content: sentMessage,
-          guestToken,
-        }),
-      });
-      if (sendRes.status === 409) {
-        clearActiveTicketState();
-        await createTicketAndStartConversation(sentMessage);
+    if (!session || finished) return;
+    const controller = new AbortController();
+    let timer;
+    let cursor = "";
+    let syncing = false;
+    let again = false;
+    function refresh() {
+      clearTimeout(timer);
+      if (syncing) {
+        again = true;
         return;
       }
-      if (sendRes.ok) {
-        const saved = await sendRes.json();
-        setMessages((prev) => [
-          ...prev,
-          {
-            sender: "customer",
-            content: sentMessage,
-            senderName: customerInfo.name,
-            _id: saved._id,
-          },
-        ]);
-        setLastMessageId(saved._id);
-
-        const { aiReplyContent, aiMessageData } = await fetchAiReplyAndSave({
-          activeTicketId: ticketId,
-          activeGuestToken: guestToken,
-          customerText: sentMessage,
-        });
-        setMessages((prev) => [
-          ...prev,
-          {
-            sender: "ai",
-            content: aiReplyContent,
-            senderName: "HelpdeskAI",
-            _id: aiMessageData?._id,
-          },
-        ]);
-        if (aiMessageData?._id) {
-          setLastMessageId(aiMessageData._id);
+      syncing = true;
+      sync().finally(() => {
+        syncing = false;
+        if (again && !controller.signal.aborted) {
+          again = false;
+          refresh();
         }
-      } else {
-        throw new Error("Customer message could not be saved.");
+      });
+    }
+    const socket = connectLive({ ticketId: session.ticketId, guestToken: session.guestToken }, refresh);
+    async function sync() {
+      try {
+        const response = await fetch(
+          `${API_URL}/messages/customer/${session.ticketId}?after=${cursor}`,
+          { headers: { "X-Guest-Token": session.guestToken }, signal: controller.signal },
+        );
+        if (response.status === 404 || response.status === 400) {
+          localStorage.removeItem(sessionKey);
+          setSession(null);
+          setMessages([]);
+          return;
+        }
+        if (!response.ok) throw new Error();
+        const batch = await response.json();
+        setOffline(false);
+        if (controller.signal.aborted) return;
+        if (batch.length) {
+          again = again || batch.length === 100;
+          cursor = batch.at(-1)._id;
+          setMessages((previous) => {
+            const combined = new Map(previous.map((item) => [item._id, item]));
+            for (const item of batch) combined.set(item._id, item);
+            return [...combined.values()].sort((a, b) => a._id.localeCompare(b._id));
+          });
+        }
+        if (batch.length < 100 && ["resolved", "closed"].includes(response.headers.get("X-Ticket-Status"))) {
+          localStorage.removeItem(sessionKey);
+          setFinished(true);
+          return;
+        }
+      } catch {
+        if (controller.signal.aborted) return;
+        setOffline(true);
       }
-    } catch {
-      setMessage(sentMessage);
-      setError("Message not sent. Please try again.");
+      if (!controller.signal.aborted) timer = setTimeout(refresh, socket.connected ? 30000 : 3000);
+    }
+    refresh();
+    return () => {
+      socket.disconnect();
+      controller.abort();
+      clearTimeout(timer);
+    };
+  }, [session, sessionKey, finished]);
+
+  const sendMessage = async (event) => {
+    event.preventDefault();
+    const content = message.trim();
+    if (loading || !content || !customerInfo.name.trim()) return;
+    setLoading(true);
+    setError("");
+    try {
+      let current = session;
+      if (!current || finished) {
+        const customerName = customerInfo.name.trim();
+        const customerEmail = customerInfo.email.trim();
+        const { data } = await guest.post("/tickets", {
+          companyId, customerName, customerEmail, attachment, language, subject: content.slice(0, 80), firstMessage: content, saveFirstMessage: true,
+        });
+        current = { ticketId: data._id, guestToken: data.guestToken, customerName, customerEmail, language };
+        localStorage.setItem(sessionKey, JSON.stringify(current));
+        setMessages([data.initialMessage]);
+        setSession(current);
+        setRating(null);
+        setAttachment(null);
+        setFinished(false);
+        setMessage("");
+        return;
+      }
+      const { data } = await guest.post("/messages/customer", { ...current, companyId, content, attachment });
+      setAttachment(null);
+      setMessages((previous) => previous.some((item) => item._id === data._id)
+        ? previous : [...previous, data]);
+      setMessage("");
+    } catch (err) {
+      if (err.response?.status === 409) {
+        localStorage.removeItem(sessionKey);
+        setFinished(true);
+      } else {
+        setError(err.response?.data?.message || "Message could not be sent. Please try again.");
+      }
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -347,7 +165,7 @@ export default function CustomerChat() {
               <div className="flex items-center gap-1 mt-0.5">
                 <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse" />
                 <p className="text-blue-100 text-xs">
-                  Online support, typically replies in minutes
+                  Customer support
                 </p>
               </div>
             </div>
@@ -361,9 +179,9 @@ export default function CustomerChat() {
         </div>
 
         {/* Form Step */}
-        {step === "form" && (
+        {!session && (
           <form
-            onSubmit={startChat}
+            onSubmit={sendMessage}
             className="p-5 space-y-4">
             <p className="text-(--text-muted) text-sm">
               Share your name and issue. We are here to help.
@@ -394,9 +212,18 @@ export default function CustomerChat() {
               }
               className="w-full border border-white/20 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white/10 text-(--text-main)"
             />
+            <label className="flex items-center justify-between text-sm">
+              Reply language
+              <select className="app-card rounded-lg p-2" value={language} onChange={(event) => setLanguage(event.target.value)}>
+                {["Auto", "English", "Hindi", "Malayalam", "Tamil", "Spanish", "French", "German"].map((name) => <option key={name}>{name}</option>)}
+              </select>
+            </label>
+            <FilePicker file={attachment} onChange={setAttachment} />
             <textarea
               placeholder="How can we help you? *"
               value={message}
+              maxLength={5000}
+              disabled={loading}
               onChange={(e) => setMessage(e.target.value)}
               required
               rows={3}
@@ -419,13 +246,26 @@ export default function CustomerChat() {
         )}
 
         {/* Chat Step */}
-        {step === "chat" && (
+        {session && (
           <div
             className="flex flex-col"
             style={{ height: "420px" }}>
-            {(ticketStatus === "resolved" || ticketStatus === "closed" || !ticketId) && (
+            {finished && (
               <div className="mx-4 mt-3 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-700">
-                Your previous ticket was resolved. Send a message to create a new ticket.
+                Resolved. Send a message to open a new ticket.
+                {rating ? <p>Thank you for rating us {rating}/5.</p> : (
+                  <div className="mt-2 flex items-center gap-2">Rate support
+                    {[1, 2, 3, 4, 5].map((value) => <button key={value} type="button"
+                      className="rounded border border-blue-300 p-1" onClick={async () => {
+                        try {
+                          await guest.post("/workspace/rating/" + session.ticketId, { guestToken: session.guestToken, rating: value });
+                          setRating(value);
+                        } catch {
+                          setError("Rating unavailable or already submitted.");
+                        }
+                      }}>{value}★</button>)}
+                  </div>
+                )}
               </div>
             )}
             <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-black/10">
@@ -433,7 +273,7 @@ export default function CustomerChat() {
                 <div
                   key={msg._id || i}
                   className={`flex ${msg.sender === "customer" ? "justify-end" : "justify-start"}`}>
-                  <div className="max-w-xs">
+                  <div className="max-w-xs break-words">
                     {msg.sender !== "customer" && (
                       <p className="text-xs text-slate-400 mb-1 px-1">
                         {msg.senderName}
@@ -446,6 +286,7 @@ export default function CustomerChat() {
                           : "app-card-soft rounded-bl-sm"
                       }`}>
                       {msg.content}
+                      <Download file={msg.attachment} />
                     </div>
                   </div>
                 </div>
@@ -453,6 +294,9 @@ export default function CustomerChat() {
               <div ref={messagesEndRef} />
             </div>
 
+            <div className="px-4 py-2"><FilePicker file={attachment} onChange={setAttachment} /></div>
+            {offline && <p role="status" className="p-2">Reconnecting to chat…</p>}
+            {error && <p role="alert" className="p-2 text-red-500">{error}</p>}
             <form
               onSubmit={sendMessage}
               className="border-t border-white/15 p-3 flex gap-2 bg-black/5">
@@ -460,12 +304,14 @@ export default function CustomerChat() {
                 type="text"
                 placeholder="Write a message..."
                 value={message}
+              maxLength={5000}
+              disabled={loading}
                 onChange={(e) => setMessage(e.target.value)}
                 className="flex-1 border border-white/20 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white/10 text-(--text-main)"
               />
               <button
                 type="submit"
-                disabled={!message.trim()}
+                disabled={loading || !message.trim()}
                 className="app-btn-primary disabled:opacity-60 text-white px-4 py-2 rounded-xl text-sm font-semibold transition">
                 Send
               </button>

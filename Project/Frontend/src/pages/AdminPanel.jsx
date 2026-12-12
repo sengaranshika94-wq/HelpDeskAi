@@ -1,3 +1,4 @@
+import Workspace from "../components/Workspace";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import api from "../api/axios";
@@ -63,11 +64,16 @@ export default function AdminPanel() {
     },
   });
 
+  const aiMutation = useMutation({
+    mutationFn: (aiEnabled) => api.patch("/users/settings/ai", { aiEnabled }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["stats"] }),
+  });
+
   const addAgentMutation = useMutation({
     mutationFn: (d) => api.post("/users", { ...d, role: "agent" }),
     onSuccess: () => {
-      queryClient.invalidateQueries(["users"]);
-      queryClient.invalidateQueries(["stats"]);
+      queryClient.invalidateQueries({ queryKey: ["users"] });
+      queryClient.invalidateQueries({ queryKey: ["stats"] });
       setNewAgent({ name: "", email: "", password: "" });
       setAddError("");
     },
@@ -77,13 +83,17 @@ export default function AdminPanel() {
 
   const toggleMutation = useMutation({
     mutationFn: ({ id, isActive }) => api.patch(`/users/${id}`, { isActive }),
-    onSuccess: () => queryClient.invalidateQueries(["users"]),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["users"] });
+      queryClient.invalidateQueries({ queryKey: ["stats"] });
+      queryClient.invalidateQueries({ queryKey: ["tickets"] });
+    },
   });
 
   const addFaqMutation = useMutation({
     mutationFn: (d) => api.post("/users/faqs", d),
     onSuccess: () => {
-      queryClient.invalidateQueries(["faqs"]);
+      queryClient.invalidateQueries({ queryKey: ["faqs"] });
       setNewFaq({ question: "", answer: "" });
       setFaqError("");
     },
@@ -93,7 +103,7 @@ export default function AdminPanel() {
 
   const deleteFaqMutation = useMutation({
     mutationFn: (index) => api.delete(`/users/faqs/${index}`),
-    onSuccess: () => queryClient.invalidateQueries(["faqs"]),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["faqs"] }),
   });
 
   const statCards = stats
@@ -138,6 +148,7 @@ export default function AdminPanel() {
     : [];
 
   const tabs = [
+    { id: "workspace", label: "Insights & settings" },
     { id: "stats", label: "📊 Stats" },
     { id: "team", label: "👥 Team" },
     { id: "faqs", label: "❓ FAQs" },
@@ -221,6 +232,11 @@ export default function AdminPanel() {
                 >
                   {copiedField === "chatLink" ? "Copied" : "Copy Link"}
                 </button>
+                <button type="button" className="shrink-0 text-sm font-semibold"
+                  onClick={() => copyToClipboard("embed",
+                    `<iframe title="Customer support" src="${customerChatLink}" width="100%" height="600" style="max-width:480px;border:0"></iframe>`)}>
+                  {copiedField === "embed" ? "Copied" : "Copy embed code"}
+                </button>
               </div>
             </div>
           </div>
@@ -228,7 +244,7 @@ export default function AdminPanel() {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1 bg-slate-100 p-1 rounded-xl mb-6 w-fit">
+      <div className="flex flex-wrap gap-1 bg-slate-100 p-1 rounded-xl mb-6 w-fit max-w-full">
         {tabs.map((tab) => (
           <button
             key={tab.id}
@@ -244,6 +260,7 @@ export default function AdminPanel() {
       </div>
 
       {/* Stats Tab */}
+      {activeTab === "workspace" && <Workspace users={users} />}
       {activeTab === "stats" &&
         (statsLoading ? (
           <LoadingSpinner text="Loading stats..." />
@@ -376,6 +393,7 @@ export default function AdminPanel() {
                         </p>
                       </div>
                       <button
+                        disabled={u._id === user.id || toggleMutation.isPending}
                         onClick={() =>
                           toggleMutation.mutate({
                             id: u._id,
@@ -404,11 +422,19 @@ export default function AdminPanel() {
           {/* Add FAQ */}
           <div className="bg-white rounded-2xl border border-slate-200 p-6">
             <h2 className="text-lg font-semibold text-slate-900 mb-2">
-            Add FAQ
+              Add FAQ
             </h2>
             <p className="text-slate-500 text-xs mb-4">
               Add common questions so AI can automatically reply to customers.
             </p>
+            {stats && (
+              <label className="flex gap-2 mb-4">
+                <input type="checkbox" checked={stats.aiEnabled} disabled={aiMutation.isPending}
+                  onChange={(event) => aiMutation.mutate(event.target.checked)} />
+                Enable FAQ replies, Groq classification and drafts
+              </label>
+            )}
+            {aiMutation.isError && <p role="alert">Could not save AI settings.</p>}
             {faqError && (
               <div className="bg-red-50 border border-red-200 text-red-700 rounded-xl px-4 py-2 text-sm mb-4">
                 {faqError}

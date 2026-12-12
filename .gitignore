@@ -10,3 +10,7 @@ coverage
 *.iml
 *.suo
 *.ntvs*
+.env.*
+!.env.example
+.railway/
+.vercel/

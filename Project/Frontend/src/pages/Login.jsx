@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate, Link, useLocation } from "react-router-dom";
 import api from "../api/axios";
 import useAuthStore from "../store/authStore";
-import { useTheme } from "../context/theme";
+import { useTheme } from "../context/useTheme";
 
 export default function Login() {
   const [form, setForm] = useState({ email: "", password: "" });
@@ -126,6 +126,7 @@ export default function Login() {
               )}
             </button>
           </form>
+          <Link to="/account" className="block text-sm underline mt-4">Forgot password?</Link>
 
           <p className="text-center text-sm text-slate-500 mt-6">
             Need a workspace?{" "}

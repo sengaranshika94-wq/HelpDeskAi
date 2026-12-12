@@ -3,30 +3,41 @@ import mongoose from "mongoose";
 import crypto from "crypto";
 import Ticket from "../models/Ticket.js";
 import User from "../models/User.js";
-import protect from "../middleware/auth.js";
+import Company from "../models/Company.js";
+import { attachment } from "../middleware/attachment.js";
+import { notify } from "../services/live.js";
+import Message from "../models/Message.js";
+import protect, { ticketScope } from "../middleware/auth.js";
 import roleCheck from "../middleware/roleCheck.js";
-import { classifyAndRouteTicket } from "./ai.js";
+
 
 const router = express.Router();
 
 // Get all tickets for the authenticated workspace user.
 router.get("/", protect, async (req, res) => {
   try {
-    const filter = { companyId: req.user.companyId };
+    const filter = ticketScope(req.user);
 
     if (req.query.status) filter.status = req.query.status;
     if (req.query.category) filter.category = req.query.category;
     if (req.query.priority) filter.priority = req.query.priority;
 
-    // Agents only see their assigned tickets.
-    if (req.user.role === "agent") {
-      filter.assignedTo = new mongoose.Types.ObjectId(req.user.userId);
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const search = String(req.query.search || "").trim().slice(0, 200);
+    if (search) {
+      const pattern = new RegExp(search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
+      filter.$or = [{ subject: pattern }, { customerName: pattern }];
     }
 
     const tickets = await Ticket.find(filter)
       .populate("assignedTo", "name email")
-      .sort({ createdAt: -1 })
-      .limit(100);
+      .select("-guestToken")
+      .sort({ createdAt: -1, _id: -1 })
+      .skip((page - 1) * 100)
+      .limit(101);
+
+    res.set("X-Has-More", String(tickets.length > 100));
+    tickets.splice(100);
 
     res.json(tickets);
   } catch (error) {
@@ -36,42 +47,55 @@ router.get("/", protect, async (req, res) => {
 });
 
 // Create a customer ticket from the public chat widget.
-router.post("/", async (req, res) => {
+router.post("/", attachment, async (req, res) => {
   try {
     const { companyId, customerName, customerEmail, subject, firstMessage } =
       req.body;
 
-    if (!companyId || !customerName || !subject) {
+    if (!mongoose.isObjectIdOrHexString(companyId) ||
+        typeof customerName !== "string" || !customerName.trim() ||
+        typeof subject !== "string" || !subject.trim() ||
+        (firstMessage != null && (typeof firstMessage !== "string" || firstMessage.length > 5000))) {
       return res.status(400).json({
         message: "companyId, customerName, and subject are required.",
       });
     }
 
+    if (req.body.saveFirstMessage === true && !firstMessage?.trim()) {
+      return res.status(400).json({ message: "A first message is required." });
+    }
+    const company = await Company.findById(companyId);
+    if (!company) {
+      return res.status(404).json({ message: "Company not found." });
+    }
     const ticket = await Ticket.create({
       companyId,
       customerName: customerName.trim(),
       customerEmail: customerEmail?.toLowerCase()?.trim() || "",
       subject: subject.trim(),
+      dueAt: new Date(Date.now() + company.slaMinutes * 60000),
+      routeAt: new Date(),
+      language: ["English", "Hindi", "Malayalam", "Tamil", "Spanish", "French", "German"].includes(req.body.language)
+        ? req.body.language : "Auto",
       guestToken: crypto.randomBytes(24).toString("hex"),
     });
 
-    // Run classification asynchronously to keep chat startup fast.
-    if (firstMessage) {
-      setImmediate(async () => {
-        try {
-          await classifyAndRouteTicket(
-            ticket._id,
-            subject,
-            firstMessage,
-            companyId,
-          );
-        } catch (err) {
-          console.error("Auto-classify failed (non-fatal):", err.message);
-        }
-      });
+    // Older clients submit the first message separately.
+    let initialMessage;
+    if (req.body.saveFirstMessage === true) {
+      try {
+        initialMessage = await Message.create({
+          ticketId: ticket._id, companyId, sender: "customer",
+          senderName: ticket.customerName, content: firstMessage, attachment: req.file, jobAt: new Date(),
+        });
+      } catch (error) {
+        await Ticket.deleteOne({ _id: ticket._id });
+        throw error;
+      }
     }
+    notify(ticket);
+    res.status(201).json({ ...ticket.toObject(), initialMessage });
 
-    res.status(201).json(ticket);
   } catch (error) {
     console.error("Create ticket error:", error);
     res.status(500).json({ message: error.message });
@@ -82,9 +106,9 @@ router.post("/", async (req, res) => {
 router.get("/customer/session/:id", async (req, res) => {
   try {
     const { id } = req.params;
-    const { guestToken } = req.query;
+    const guestToken = req.get("X-Guest-Token") || req.query.guestToken;
 
-    if (!mongoose.Types.ObjectId.isValid(id) || !guestToken) {
+    if (!mongoose.Types.ObjectId.isValid(id) || typeof guestToken !== "string" || !guestToken) {
       return res.status(400).json({ message: "Invalid session request." });
     }
 
@@ -112,8 +136,8 @@ router.get("/:id", protect, async (req, res) => {
 
     const ticket = await Ticket.findOne({
       _id: req.params.id,
-      companyId: req.user.companyId,
-    }).populate("assignedTo", "name email");
+      ...ticketScope(req.user),
+    }).select("-guestToken").populate("assignedTo", "name email");
 
     if (!ticket) {
       return res.status(404).json({ message: "Ticket not found." });
@@ -135,16 +159,29 @@ router.patch("/:id", protect, async (req, res) => {
       if (req.body[field] !== undefined) updates[field] = req.body[field];
     });
 
+    if ("assignedTo" in updates) {
+      if (req.user.role !== "admin") {
+        return res.status(403).json({ message: "Only admins can assign tickets." });
+      }
+      if (updates.assignedTo !== null && (!mongoose.isObjectIdOrHexString(updates.assignedTo) ||
+          !(await User.exists({ _id: updates.assignedTo, companyId: req.user.companyId, isActive: true })))) {
+        return res.status(400).json({ message: "Choose an active team member." });
+      }
+    }
+    if (updates.status) {
+      updates.resolvedAt = ["resolved", "closed"].includes(updates.status) ? new Date() : null;
+    }
     const ticket = await Ticket.findOneAndUpdate(
-      { _id: req.params.id, companyId: req.user.companyId },
+      { _id: req.params.id, ...ticketScope(req.user) },
       updates,
-      { new: true, runValidators: true },
-    ).populate("assignedTo", "name email");
+      { returnDocument: "after", runValidators: true },
+    ).select("-guestToken").populate("assignedTo", "name email");
 
     if (!ticket) {
       return res.status(404).json({ message: "Ticket not found." });
     }
 
+    notify(ticket);
     res.json(ticket);
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -156,13 +193,15 @@ router.delete("/:id", protect, roleCheck("admin"), async (req, res) => {
   try {
     const ticket = await Ticket.findOneAndDelete({
       _id: req.params.id,
-      companyId: req.user.companyId,
+      ...ticketScope(req.user),
     });
 
     if (!ticket) {
       return res.status(404).json({ message: "Ticket not found." });
     }
 
+    notify(ticket);
+    await Message.deleteMany({ ticketId: ticket._id, companyId: ticket.companyId });
     res.json({ message: "Ticket deleted." });
   } catch (error) {
     res.status(500).json({ message: error.message });

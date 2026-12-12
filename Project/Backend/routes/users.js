@@ -65,6 +65,9 @@ router.post("/", protect, roleCheck("admin"), async (req, res) => {
 // ── PATCH /api/users/:id ──────────────────────────────────────────
 router.patch("/:id", protect, roleCheck("admin"), async (req, res) => {
   try {
+    if (req.params.id === req.user.userId && (req.body.isActive === false || req.body.role === "agent")) {
+      return res.status(400).json({ message: "You cannot disable your own administrator account." });
+    }
     const allowedUpdates = ["isActive", "role", "name"];
     const updates = {};
     allowedUpdates.forEach((field) => {
@@ -74,10 +77,15 @@ router.patch("/:id", protect, roleCheck("admin"), async (req, res) => {
     const user = await User.findOneAndUpdate(
       { _id: req.params.id, companyId: req.user.companyId },
       updates,
-      { new: true },
+      { returnDocument: "after", runValidators: true },
     ).select("-password");
 
     if (!user) return res.status(404).json({ message: "User not found." });
+    if (!user.isActive) {
+      await Ticket.updateMany({
+        companyId: req.user.companyId, assignedTo: user._id, status: { $in: ["open", "in-progress"] },
+      }, { assignedTo: req.user.userId });
+    }
     res.json(user);
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -107,14 +115,16 @@ router.get("/stats", protect, roleCheck("admin"), async (req, res) => {
         { $group: { _id: "$category", count: { $sum: 1 } } },
         { $sort: { count: -1 } },
       ]),
-      User.countDocuments({ companyId, isActive: true }),
+      User.countDocuments({ companyId, role: "agent", isActive: true }),
       Ticket.countDocuments({
         companyId,
         createdAt: { $gte: new Date(Date.now() - 24 * 60 * 60 * 1000) },
       }),
     ]);
 
+    const company = await Company.findById(companyId);
     res.json({
+      aiEnabled: company.settings.aiEnabled,
       totalTickets,
       openTickets,
       inProgressTickets,
@@ -161,7 +171,7 @@ router.post("/faqs", protect, roleCheck("admin"), async (req, res) => {
           },
         },
       },
-      { new: true },
+      { returnDocument: "after", runValidators: true },
     );
 
     res.json(company.settings.faqList);
@@ -173,10 +183,10 @@ router.post("/faqs", protect, roleCheck("admin"), async (req, res) => {
 // ── DELETE /api/users/faqs/:index ────────────────────────────────
 router.delete("/faqs/:index", protect, roleCheck("admin"), async (req, res) => {
   try {
-    const index = parseInt(req.params.index);
+    const index = Number(req.params.index);
     const company = await Company.findById(req.user.companyId);
 
-    if (!company || index < 0 || index >= company.settings.faqList.length) {
+    if (!company || !Number.isInteger(index) || index < 0 || index >= company.settings.faqList.length) {
       return res.status(400).json({ message: "Invalid FAQ index" });
     }
 
@@ -187,6 +197,13 @@ router.delete("/faqs/:index", protect, roleCheck("admin"), async (req, res) => {
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
+});
+
+router.patch("/settings/ai", protect, roleCheck("admin"), async (req, res) => {
+  const { aiEnabled } = req.body;
+  if (typeof aiEnabled !== "boolean") return res.sendStatus(400);
+  await Company.updateOne({ _id: req.user.companyId }, { "settings.aiEnabled": aiEnabled });
+  res.json({ aiEnabled });
 });
 
 export default router;

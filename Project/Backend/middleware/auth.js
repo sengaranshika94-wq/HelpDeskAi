@@ -1,6 +1,14 @@
 import jwt from "jsonwebtoken";
 
-const protect = (req, res, next) => {
+import User from "../models/User.js";
+
+export function ticketScope(user) {
+  const scope = { companyId: user.companyId };
+  if (user.role === "agent") scope.assignedTo = user.userId;
+  return scope;
+}
+
+const protect = async (req, res, next) => {
   // Token "Authorization: Bearer eyJhbGci..." header mein aata hai
   const authHeader = req.headers.authorization;
 
@@ -15,7 +23,13 @@ const protect = (req, res, next) => {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
     // User info request mein attach karo — saare routes use kar sakenge
-    req.user = decoded;
+    const user = await User.findOne({
+      _id: decoded.userId, companyId: decoded.companyId, isActive: true,
+    });
+    if (!user || user.role !== decoded.role || user.sessionVersion !== (decoded.version || 0)) {
+      return res.status(401).json({ message: "Session no longer active." });
+    }
+    req.user = { ...decoded, name: user.name };
     next(); // Aage badho
   } catch (error) {
     if (error.name === "TokenExpiredError") {

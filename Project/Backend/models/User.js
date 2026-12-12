@@ -2,6 +2,12 @@ import mongoose from "mongoose";
 
 const userSchema = new mongoose.Schema(
   {
+    verified: { type: Boolean, default: false },
+    sessionVersion: { type: Number, default: 0 },
+    verifyHash: { type: String, select: false },
+    verifyUntil: { type: Date, select: false },
+    resetHash: { type: String, select: false },
+    resetUntil: { type: Date, select: false },
     companyId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Company",

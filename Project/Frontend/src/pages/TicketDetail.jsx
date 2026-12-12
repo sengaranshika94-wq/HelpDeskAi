@@ -1,6 +1,9 @@
+import { Download, FilePicker } from "../components/Files";
+import TicketInfo from "../components/TicketInfo";
 import { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import useAuthStore from "../store/authStore";
 import api from "../api/axios";
 import { StatusBadge, PriorityDot } from "../components/StatusBadge";
 import LoadingSpinner from "../components/LoadingSpinner";
@@ -17,12 +20,21 @@ export default function TicketDetail() {
   const queryClient = useQueryClient();
   const messagesEndRef = useRef(null);
 
+  const isAdmin = useAuthStore((state) => state.user?.role === "admin");
+  const { data: users = [] } = useQuery({
+    queryKey: ["users"],
+    enabled: isAdmin,
+    queryFn: async () => (await api.get("/users")).data,
+  });
+
+  const [attachment, setAttachment] = useState(null);
   const [replyText, setReplyText] = useState("");
   const [aiSuggestion, setAiSuggestion] = useState("");
   const [aiLoading, setAiLoading] = useState(false);
 
   const { data: ticket, isLoading: ticketLoading } = useQuery({
     queryKey: ["ticket", id],
+    refetchInterval: 30000,
     queryFn: async () => {
       const { data } = await api.get(`/tickets/${id}`);
       return data;
@@ -35,7 +47,7 @@ export default function TicketDetail() {
       const { data } = await api.get(`/messages/ticket/${id}`);
       return data;
     },
-    refetchInterval: 2000,
+    refetchInterval: 15000,
   });
 
   useEffect(() => {
@@ -43,10 +55,12 @@ export default function TicketDetail() {
   }, [messages]);
 
   const sendMutation = useMutation({
-    mutationFn: (content) => api.post("/messages", { ticketId: id, content }),
+    mutationFn: (content) => api.post("/messages", { ticketId: id, content, attachment }),
     onSuccess: () => {
-      queryClient.invalidateQueries(["messages", id]);
-      queryClient.invalidateQueries(["ticket", id]);
+      queryClient.invalidateQueries({ queryKey: ["messages", id] });
+      queryClient.invalidateQueries({ queryKey: ["tickets"] });
+      queryClient.invalidateQueries({ queryKey: ["ticket", id] });
+      setAttachment(null);
       setReplyText("");
       setAiSuggestion("");
     },
@@ -56,10 +70,10 @@ export default function TicketDetail() {
   });
 
   const statusMutation = useMutation({
-    mutationFn: (status) => api.patch(`/tickets/${id}`, { status }),
+    mutationFn: (updates) => api.patch(`/tickets/${id}`, updates),
     onSuccess: () => {
-      queryClient.invalidateQueries(["ticket", id]);
-      queryClient.invalidateQueries(["tickets"]);
+      queryClient.invalidateQueries({ queryKey: ["ticket", id] });
+      queryClient.invalidateQueries({ queryKey: ["tickets"] });
     },
   });
 
@@ -119,6 +133,7 @@ export default function TicketDetail() {
               {ticket.customerName}
               {ticket.customerEmail && ` · ${ticket.customerEmail}`}
             </p>
+            <TicketInfo ticket={ticket} />
             {ticket.assignedTo && (
               <p className="text-slate-400 text-xs mt-1">
                 Assigned to: {ticket.assignedTo.name}
@@ -137,12 +152,26 @@ export default function TicketDetail() {
           </div>
         </div>
 
+        {isAdmin && (
+          <label className="flex items-center gap-3 mt-4 text-sm">
+            Assigned to
+            <select className="app-card p-2 rounded-lg" value={ticket.assignedTo?._id || ""}
+              disabled={statusMutation.isPending}
+              onChange={(event) => statusMutation.mutate({ assignedTo: event.target.value || null })}>
+              <option value="">Unassigned</option>
+              {users.filter((user) => user.isActive).map((user) => (
+                <option key={user._id} value={user._id}>{user.name}</option>
+              ))}
+            </select>
+          </label>
+        )}
+        {statusMutation.isError && <p role="alert">Ticket update failed.</p>}
         {/* Status Buttons */}
         <div className="flex flex-wrap gap-2 mt-5 pt-5 border-t border-slate-100">
           {["open", "in-progress", "resolved", "closed"].map((s) => (
             <button
               key={s}
-              onClick={() => statusMutation.mutate(s)}
+              onClick={() => statusMutation.mutate({ status: s })}
               disabled={ticket.status === s || statusMutation.isPending}
               className={`text-xs px-3 py-1.5 rounded-lg font-medium border transition
                 ${
@@ -186,6 +215,8 @@ export default function TicketDetail() {
                   <div
                     className={`rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${messageBubble[msg.sender]}`}>
                     {msg.content}
+                    <Download file={msg.attachment} />
+                    {msg.delivery && <p className="text-xs mt-1">Email · {msg.delivery}</p>}
                   </div>
                 </div>
               </div>
@@ -253,6 +284,7 @@ export default function TicketDetail() {
               className="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm
                          focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none mb-3"
             />
+            {ticket.channel !== "email" && <FilePicker file={attachment} onChange={setAttachment} />}
             <div className="flex justify-end">
               <button
                 type="submit"

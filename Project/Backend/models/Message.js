@@ -2,6 +2,11 @@ import mongoose from "mongoose";
 
 const messageSchema = new mongoose.Schema(
   {
+    attachment: { name: String, data: String },
+    sourceId: { type: String, unique: true, sparse: true },
+    jobAt: { type: Date, index: true },
+    attempts: { type: Number, default: 0 },
+    delivery: String,
     ticketId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Ticket",

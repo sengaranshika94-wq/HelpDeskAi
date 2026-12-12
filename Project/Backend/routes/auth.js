@@ -16,6 +16,7 @@ const createToken = (user) => {
   return jwt.sign(
     {
       userId: user._id,
+      version: user.sessionVersion,
       companyId: user.companyId,
       role: user.role,
       name: user.name,
@@ -48,12 +49,11 @@ router.post("/signup", async (req, res) => {
         .json({ message: "This email is already registered." });
     }
 
+    const hashedPassword = await bcrypt.hash(password, 12);
     const company = await Company.create({
       name: companyName.trim(),
       email: email.toLowerCase(),
     });
-
-    const hashedPassword = await bcrypt.hash(password, 12);
 
     const user = await User.create({
       companyId: company._id,
@@ -61,6 +61,9 @@ router.post("/signup", async (req, res) => {
       email: email.toLowerCase(),
       password: hashedPassword,
       role: "admin",
+    }).catch(async (error) => {
+      await Company.deleteOne({ _id: company._id });
+      throw error;
     });
 
     const token = createToken(user);
