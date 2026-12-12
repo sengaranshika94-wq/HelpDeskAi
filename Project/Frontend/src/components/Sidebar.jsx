@@ -1,5 +1,5 @@
 import { Brand } from "./Brand";
-import { Inbox, Settings, Moon, Sun, LogOut } from "lucide-react";
+import { Inbox, Settings, Moon, Sun, LogOut } from "./icons";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import useAuthStore from "../store/authStore";

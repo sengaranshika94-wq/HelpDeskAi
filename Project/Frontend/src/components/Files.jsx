@@ -1,4 +1,4 @@
-import { Paperclip } from "lucide-react";
+import { Paperclip } from "./icons";
 import { useState } from "react";
 
 export function FilePicker({ file, onChange }) {

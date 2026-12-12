@@ -1,4 +1,4 @@
-import { Inbox, Clock3, CircleCheck, Activity, ChartColumn, Users, BookOpen, SlidersHorizontal, MessagesSquare } from "lucide-react";
+import { Inbox, Clock3, CircleCheck, Activity, ChartColumn, Users, BookOpen, SlidersHorizontal, MessagesSquare } from "../components/icons";
 import Workspace from "../components/Workspace";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";

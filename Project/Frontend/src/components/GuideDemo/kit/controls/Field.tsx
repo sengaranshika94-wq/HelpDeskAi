@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type HTMLAttributes, type ReactNode } from 'react'
-import { Icon } from '../parts/Icon'
+import { X } from '../../../icons'
 import './Field.css'
 
 export interface FieldProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
@@ -75,7 +75,7 @@ export function Field({ label, value, placeholder, focused, password, status, ch
             <span className="ss-field__chars">{password ? '•'.repeat(shown.length) : shown}</span>
             {remove !== undefined && (
               <span className="ss-field__x" role="button" data-cursor="hand" data-target={remove || undefined}>
-                <Icon name="close" size={10} stroke={1.8} />
+                <X size={10} />
               </span>
             )}
           </span>

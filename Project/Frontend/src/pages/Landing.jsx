@@ -1,5 +1,5 @@
 import GuideDemo from "../components/GuideDemo";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
@@ -17,7 +17,7 @@ import {
   Sparkles,
   Users,
   X,
-} from "lucide-react";
+} from "../components/icons";
 import { Brand } from "../components/Brand";
 import useAuthStore from "../store/authStore";
 import "./landing.css";
@@ -249,10 +249,26 @@ function Question({question,answer}) {
 }
 
 export default function Landing() {
+  const page = useRef(null);
   const [shown, show] = useState(false);
   useEffect(() => {
     const frame = requestAnimationFrame(() => show(true));
-    return () => cancelAnimationFrame(frame);
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("entered");
+          observer.unobserve(entry.target);
+        }
+      }
+    }, { threshold: 0.06 });
+    const targets = page.current.querySelectorAll(
+      ".preview, main section > span, main section > h2, .feature-grid article, #setup > div, .t-acc, .closing, footer"
+    );
+    targets.forEach((node) => observer.observe(node));
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
   }, []);
   const signedIn = useAuthStore((s) => s.isAuthenticated);
   const [open, setOpen] = useState(false);
@@ -268,7 +284,7 @@ export default function Landing() {
     </>
   );
   return (
-    <div className="landing" id="home">
+    <div className="landing" id="home" ref={page}>
       <div className="sky">
         <header className="topbar">
           <Brand />
@@ -372,7 +388,7 @@ export default function Landing() {
           ))}
         </section>
       </main>
-      <section className="sky closing">
+      <section className="closing">
         <h2>Ready for your first conversation?</h2>
         <Link className="dark-link" to={destination}>
           {signedIn ? action : "Create your workspace"}

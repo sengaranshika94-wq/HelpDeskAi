@@ -1,4 +1,4 @@
-import { Sparkles, ArrowLeft } from "lucide-react";
+import { Sparkles, ArrowLeft } from "../components/icons";
 import { Download, FilePicker } from "../components/Files";
 import TicketInfo from "../components/TicketInfo";
 import { useState, useEffect, useRef } from "react";

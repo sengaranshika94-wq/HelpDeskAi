@@ -1,4 +1,4 @@
-import { Inbox, RefreshCw, Search } from "lucide-react";
+import { Inbox, RefreshCw, Search } from "../components/icons";
 import TicketInfo from "../components/TicketInfo";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";

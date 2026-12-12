@@ -1,4 +1,4 @@
-import { Menu, Mail } from "lucide-react";
+import { Menu, Mail } from "../components/icons";
 import { Brand } from "../components/Brand";
 import { useQueryClient, useQuery } from "@tanstack/react-query";
 import api from "../api/axios";

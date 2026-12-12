@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Moon, Sun } from "lucide-react";
+import { Moon, Sun } from "./icons";
 import { useTheme } from "../context/useTheme";
 
 export function Brand({ preview = false }) {

@@ -1,4 +1,4 @@
-import { Headset } from "lucide-react";
+import { Headset } from "../components/icons";
 import { connectLive } from "../api/live";
 import { Download, FilePicker } from "../components/Files";
 import { useState, useEffect, useRef } from "react";
