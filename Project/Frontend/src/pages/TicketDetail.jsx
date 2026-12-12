@@ -265,10 +265,7 @@ export default function TicketDetail() {
               className="flex items-center gap-2 bg-violet-50 hover:bg-violet-100 disabled:opacity-60
                          text-violet-700 text-xs font-semibold px-4 py-2 rounded-xl border border-violet-200 transition">
               {aiLoading ? (
-                <>
-                  <span className="w-3 h-3 border border-violet-400 border-t-transparent rounded-full animate-spin" />{" "}
-                  Thinking...
-                </>
+                <span role="status" className="t-shimmer" data-text="Drafting reply...">Drafting reply...</span>
               ) : (
                 <><Sparkles size={15}/> Draft reply</>
               )}

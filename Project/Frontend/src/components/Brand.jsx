@@ -27,7 +27,10 @@ export function ThemeSwitch() {
       onClick={toggleTheme}
       aria-label={isMidnight ? "Use light theme" : "Use midnight theme"}
     >
-      {isMidnight ? <Sun size={19} /> : <Moon size={19} />}
+      <span className="t-icon-swap" data-state={isMidnight ? "b" : "a"}>
+        <Moon className="t-icon" data-icon="a" size={19}/>
+        <Sun className="t-icon" data-icon="b" size={19}/>
+      </span>
     </button>
   );
 }

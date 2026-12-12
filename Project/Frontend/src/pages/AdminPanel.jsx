@@ -260,6 +260,7 @@ export default function AdminPanel() {
         ))}
       </div>
 
+      <div key={activeTab} className="admin-view">
       {/* Stats Tab */}
       {activeTab === "workspace" && <Workspace users={users} />}
       {activeTab === "stats" &&
@@ -513,6 +514,7 @@ export default function AdminPanel() {
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 }

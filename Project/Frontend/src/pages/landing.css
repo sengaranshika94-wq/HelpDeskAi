@@ -17,11 +17,9 @@
     .hero a,
     #setup a,
     #setup li,
-    .example h3,
-    .example strong,
     .sample button,
     .sample strong,
-    summary
+    .t-acc-head
   ) {
   display: flex;
   align-items: center;
@@ -98,7 +96,6 @@
 .hero > span svg,
 .sample-panel svg:not(.graphs svg),
 .feature-grid svg,
-.example svg,
 #setup li svg {
   color: var(--accent);
 }
@@ -370,7 +367,7 @@
   color: var(--muted);
 }
 #setup li svg,
-summary svg {
+.t-acc-head svg {
   flex-shrink: 0;
 }
 #setup a {
@@ -378,57 +375,32 @@ summary svg {
   font-weight: 600;
   width: fit-content;
 }
-.example {
-  padding: 10%;
-  border-radius: 24px;
+.guide-scene {
+  min-width: 0;
+  border-radius: 22px;
+  overflow: hidden;
+  display: grid;
+  justify-items:center;
+  grid-template-columns:minmax(0,1fr);
 }
-.example article {
-  padding: 22px;
-  background: white;
-  border-radius: 16px;
-  box-shadow: 0 10px 25px #2d48751c;
-}
-.example h3 {
-  margin: 0 0 26px;
-}
-.example p {
-  background: #f4f5f9;
-  border-radius: 12px 12px 12px 0;
-  padding: 12px;
-}
-.example p:first-of-type {
-  background: var(--accent);
-  color: white;
-  margin: 0 0 22px auto;
-  width: fit-content;
-  border-radius: 12px 12px 0 12px;
-}
-.example strong {
-  font-size: 13px;
-  margin-bottom: 6px;
-}
+.guide-scene .ss-fit {width:100%}
 #faq {
   max-width: 760px;
   margin: auto;
 }
-.landing details {
+.landing .t-acc {
   text-align: left;
   border-bottom: 1px solid #e4e7ef;
 }
-.landing summary {
+.landing .t-acc-head {
+  width:100%; text-align:left;
   cursor: pointer;
   justify-content: space-between;
   padding: 22px 0;
   font-size: 18px;
   font-weight: 550;
 }
-.landing summary::-webkit-details-marker {
-  display: none;
-}
-.landing details[open] svg {
-  transform: rotate(180deg);
-}
-.landing details p {
+.landing .t-acc p {
   padding-bottom: 22px;
 }
 .closing {

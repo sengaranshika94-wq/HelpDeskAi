@@ -1,10 +1,11 @@
+import "./index.css";
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./context/theme";
 import App from "./App.jsx";
-import "./index.css";
+import "./motion.css";
 
 const queryClient = new QueryClient({
   defaultOptions: {

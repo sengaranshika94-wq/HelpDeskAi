@@ -1,4 +1,5 @@
-import { useState } from "react";
+import GuideDemo from "../components/GuideDemo";
+import { useEffect, useId, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
@@ -8,7 +9,6 @@ import {
   ChevronDown,
   CircleCheck,
   Clock3,
-  Headset,
   Inbox,
   Languages,
   Menu,
@@ -186,7 +186,7 @@ function Preview({ view, setView }) {
             </button>
           ))}
         </aside>
-        <div className="sample-panel">
+        <div className="sample-panel" key={view}>
           <header>
             <h2>{sections[view][0]}</h2>
             <span>Demo workspace</span>
@@ -208,7 +208,7 @@ function Preview({ view, setView }) {
                   <em>{status}</em>
                 </button>
               ))}
-              <article>
+              <article key={selected}>
                 <strong>
                   <Sparkles size={16} /> Suggested reply
                 </strong>
@@ -234,7 +234,26 @@ function Preview({ view, setView }) {
   );
 }
 
+function Question({question,answer}) {
+  const [expanded, toggle] = useState(false);
+  const id = useId();
+  return <div className="t-acc" data-open={expanded}>
+    <button className="t-acc-head" aria-expanded={expanded} aria-controls={id}
+      onClick={() => toggle(!expanded)}>
+      {question}<ChevronDown size={20} className="t-acc-chevron"/>
+    </button>
+    <div id={id} className="t-acc-panel" aria-hidden={!expanded}>
+      <div className="t-acc-panel-inner"><p>{answer}</p></div>
+    </div>
+  </div>;
+}
+
 export default function Landing() {
+  const [shown, show] = useState(false);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => show(true));
+    return () => cancelAnimationFrame(frame);
+  }, []);
   const signedIn = useAuthStore((s) => s.isAuthenticated);
   const [open, setOpen] = useState(false);
   const [view, setView] = useState(0);
@@ -273,20 +292,23 @@ export default function Landing() {
               aria-expanded={open}
               onClick={() => setOpen(!open)}
             >
-              {open ? <X /> : <Menu />}
+              <span className="t-icon-swap" data-state={open ? "b" : "a"}>
+                <Menu className="t-icon" data-icon="a"/>
+                <X className="t-icon" data-icon="b"/>
+              </span>
             </button>
           </div>
         </header>
-        <div className="hero">
+        <div className={shown ? "hero t-stagger is-shown" : "hero t-stagger"}>
           <span>
             <Sparkles size={16} /> AI-powered help desk
           </span>
-          <h1>
+          <h1 className="t-stagger-line">
             Customer support that
             <br />
             feels personal
           </h1>
-          <p>
+          <p className="t-stagger-line t-stagger-line--2">
             Bring every chat and ticket into one inbox. HelpDeskAI drafts
             answers from your guides so your team can spend more time with
             customers.
@@ -338,33 +360,15 @@ export default function Landing() {
               {action} <ArrowRight size={18} />
             </Link>
           </div>
-          <div className="sky example">
-            <article>
-              <h3>
-                <Headset /> Support chat
-              </h3>
-              <p>How do I invite a teammate?</p>
-              <strong>
-                <Sparkles size={16} /> AI assistant
-              </strong>
-              <p>
-                Open the admin panel and select Team. Enter your teammate’s
-                details to add them to your workspace.
-              </p>
-            </article>
+          <div className="sky guide-scene" role="img" aria-label="Example chat. To invite a teammate, open Team in the admin panel and enter their name, email and temporary password.">
+            <GuideDemo/>
           </div>
         </section>
         <section id="faq">
           <span>FAQs</span>
           <h2>Frequently asked questions</h2>
           {questions.map(([q, a]) => (
-            <details key={q}>
-              <summary>
-                {q}
-                <ChevronDown size={20} />
-              </summary>
-              <p>{a}</p>
-            </details>
+            <Question key={q} question={q} answer={a}/>
           ))}
         </section>
       </main>
