@@ -99,6 +99,7 @@
 #setup li svg {
   color: var(--accent);
 }
+.hero h1 span { display: block }
 .hero h1 {
   font-size: clamp(40px, 5.2vw, 64px);
   line-height: 1.02;
@@ -581,15 +582,51 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .landing .topbar { animation: nav-arrival 680ms var(--ease-smooth-out) backwards }
-  .hero > span { animation: badge-morph 720ms var(--ease-smooth-out) backwards }
-  .hero > div { animation: lift-in 620ms var(--ease-smooth-out) 160ms backwards }
+  /* A single clock keeps each morph behind the preceding one. */
+  .intro {
+    --playback: paused;
+    --beat: 560ms;
+    --morph-ease: cubic-bezier(.22, .65, .32, 1);
+  }
+  .intro.playing { --playback: running }
+  .intro :is(.topbar, .hero > span, .hero h1 span, .hero p, .hero a, .preview) {
+    animation-play-state: var(--playback);
+    animation-duration: var(--beat);
+    animation-delay: calc(var(--step) * var(--beat));
+    animation-timing-function: var(--morph-ease);
+    animation-fill-mode: backwards;
+  }
+  .intro .topbar { --step: 0; animation-name: nav-arrival }
+  .intro .hero > span { --step: 1; animation-name: badge-morph }
+  .intro .hero h1 span:first-child { --step: 2; animation-name: copy-morph }
+  .intro .hero h1 span:last-child { --step: 3; animation-name: copy-morph }
+  .intro .hero p { --step: 4; animation-name: copy-morph }
+  .intro .hero a:first-child { --step: 5; animation-name: button-morph }
+  .intro .hero a:last-child { --step: 6; animation-name: button-morph }
+  .intro .preview {
+    --step: 7;
+    animation-name: expand-preview;
+    animation-duration: 900ms;
+  }
+  @keyframes copy-morph {
+    from {
+      opacity: 0;
+      transform: translateY(16px) scale(.94);
+      clip-path: inset(24% 35% round 50px);
+      filter: blur(6px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+      clip-path: inset(-12px round 0);
+      filter: blur(0);
+    }
+  }
   .landing .entered:not(.closing):not(.preview) {
     animation: lift-in 620ms var(--ease-smooth-out) var(--delay, 0ms) backwards;
   }
   .feature-grid article:nth-child(3n+2), .t-acc:nth-child(even) { --delay: 65ms }
   .feature-grid article:nth-child(3n), .guide-scene { --delay: 120ms }
-  .preview.entered { animation: expand-preview 840ms var(--ease-smooth-out) backwards }
   .feature-grid .entered svg { animation: icon-morph 800ms var(--ease-smooth-out) var(--delay,0ms) backwards }
   .closing.entered h2 { animation: lift-in 720ms var(--ease-smooth-out) backwards }
   .closing.entered a { animation: button-morph 760ms var(--ease-smooth-out) 130ms backwards }
@@ -605,7 +642,8 @@
     from { opacity: 0; translate: 0 22px; filter: blur(4px) }
   }
   @keyframes nav-arrival {
-    from { opacity: 0; translate: 0 -16px; border-radius: 40px }
+    from { opacity: 0; translate: 0 -16px; clip-path: inset(0 40% round 44px) }
+    to { opacity: 1; translate: 0; clip-path: inset(0 round 18px) }
   }
   @keyframes badge-morph {
     from { clip-path: inset(0 43% round 24px); opacity: 0 }

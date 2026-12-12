@@ -250,9 +250,21 @@ function Question({question,answer}) {
 
 export default function Landing() {
   const page = useRef(null);
-  const [shown, show] = useState(false);
+  const [intro, setIntro] = useState(() =>
+    (!window.location.hash || window.location.hash === "#home") &&
+    !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
   useEffect(() => {
-    const frame = requestAnimationFrame(() => show(true));
+    // Paint the sky and initial layout before the first beat starts.
+    const sky = page.current.firstElementChild;
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => sky.classList.add("playing"));
+    });
+    // Let visitors skip the entrance by moving down the page.
+    const skip = () => {
+      if (window.scrollY > 48) setIntro(false);
+    };
+    window.addEventListener("scroll", skip, { passive: true });
     const observer = new IntersectionObserver((entries) => {
       for (const entry of entries) {
         if (entry.isIntersecting) {
@@ -262,11 +274,12 @@ export default function Landing() {
       }
     }, { threshold: 0.06 });
     const targets = page.current.querySelectorAll(
-      ".preview, main section > span, main section > h2, .feature-grid article, #setup > div, .t-acc, .closing, footer"
+      "main section > span, main section > h2, .feature-grid article, #setup > div, .t-acc, .closing, footer"
     );
     targets.forEach((node) => observer.observe(node));
     return () => {
       cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", skip);
       observer.disconnect();
     };
   }, []);
@@ -285,7 +298,14 @@ export default function Landing() {
   );
   return (
     <div className="landing" id="home" ref={page}>
-      <div className="sky">
+      <div
+        className={intro ? "sky intro" : "sky"}
+        onFocusCapture={() => setIntro(false)}
+        onPointerDown={() => setIntro(false)}
+        onAnimationEnd={(event) => {
+          if (event.animationName === "expand-preview") setIntro(false);
+        }}
+      >
         <header className="topbar">
           <Brand />
           <nav
@@ -315,16 +335,15 @@ export default function Landing() {
             </button>
           </div>
         </header>
-        <div className={shown ? "hero t-stagger is-shown" : "hero t-stagger"}>
+        <div className="hero">
           <span>
             <Sparkles size={16} /> AI-powered help desk
           </span>
-          <h1 className="t-stagger-line">
-            Customer support that
-            <br />
-            feels personal
+          <h1>
+            <span>Customer support that</span>{" "}
+            <span>feels personal</span>
           </h1>
-          <p className="t-stagger-line t-stagger-line--2">
+          <p>
             Bring every chat and ticket into one inbox. HelpDeskAI drafts
             answers from your guides so your team can spend more time with
             customers.
