@@ -2,6 +2,14 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      // Keep previously shared chat and account links working after the move.
+      if (location.hostname === "helpdeskai-sengaranshika.onrender.com") {
+        const destination = new URL(location.href);
+        destination.hostname = "helpdeskai-sengaranshika.vercel.app";
+        location.replace(destination.href);
+      }
+    </script>
     <link
       rel="icon"
       type="image/svg+xml"
