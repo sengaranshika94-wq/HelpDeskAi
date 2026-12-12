@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 520" preserveAspectRatio="none">
+  <defs>
+    <filter id="mist" x="-30%" y="-50%" width="160%" height="200%" color-interpolation-filters="sRGB">
+      <feTurbulence baseFrequency=".013 .021" numOctaves="5" seed="26" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="90" xChannelSelector="R" yChannelSelector="G"/>
+      <feGaussianBlur stdDeviation="6"/>
+    </filter>
+    <radialGradient id="vapor" cx="48%" cy="26%" r="65%">
+      <stop stop-color="white"/><stop offset="1" stop-color="#eff9ff" stop-opacity=".1"/>
+    </radialGradient>
+    <g id="cloud" fill="url(#vapor)">
+      <ellipse rx="230" ry="65" cy="75"/><ellipse rx="122" ry="98" cx="-52"/>
+      <ellipse rx="110" ry="68" cx="60" cy="34"/><ellipse rx="64" ry="48" cx="143" cy="74"/>
+    </g>
+  </defs>
+  <g filter="url(#mist)">
+    <use href="#cloud" transform="translate(84 225) scale(1.36)"/>
+    <use href="#cloud" transform="translate(1460 292) scale(-1.6 1.42)"/>
+    <use href="#cloud" transform="translate(1590 110) scale(-.92 .75)" opacity=".48"/>
+    <use href="#cloud" transform="translate(185 70) scale(.84 .48)" opacity=".3"/>
+    <use href="#cloud" transform="translate(235 442) scale(1.42)" opacity=".75"/>
+  </g>
+</svg>

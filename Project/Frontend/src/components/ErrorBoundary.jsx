@@ -17,9 +17,9 @@ export default class ErrorBoundary extends Component {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen flex items-center justify-center bg-slate-50 p-4">
-          <div className="text-center max-w-md">
-            <div className="text-6xl mb-4">⚠️</div>
+        <div className="min-h-screen flex items-center justify-center sky p-4">
+          <div className="app-card p-8 rounded-2xl text-center max-w-md">
+            <img src="/favicon.svg" alt="" width="48" className="mx-auto mb-5"/>
             <h2 className="text-xl font-bold text-slate-900 mb-2">
               Something went wrong
             </h2>

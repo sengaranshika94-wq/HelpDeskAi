@@ -4,6 +4,10 @@ One inbox for customer chat and support email. Each new conversation becomes a t
 
 Built by Teen Titans with React, Express, MongoDB, Socket.IO, Groq and Resend.
 
+## Explore the app
+
+Open [HelpDeskAI](https://helpdeskai-sengaranshika.vercel.app/) and choose **Try the demo** to explore sample tickets and suggested replies. The demo uses made-up data. Choose **Get started** to create a workspace or **Log in** to open an existing one. Staff can switch between light and midnight themes in the sidebar.
+
 ## Run locally
 
 Use Node.js 24 and MongoDB 7 or newer. Start MongoDB and open two PowerShell windows in the HelpDesk folder.

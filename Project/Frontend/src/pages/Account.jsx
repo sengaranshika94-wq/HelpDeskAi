@@ -1,3 +1,4 @@
+import { AuthLayout } from "../components/Brand";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
@@ -33,9 +34,8 @@ export default function Account() {
       setBusy(false);
     }
   }
-  return <main className="min-h-screen grid place-items-center p-5">
-    <section className="app-card w-full max-w-sm p-6 rounded-2xl space-y-5">
-      <h1 className="text-xl font-semibold">HelpDesk account</h1>
+  return <AuthLayout title={done ? "Account update" : title}>
+    <div className="space-y-5 text-center text-sm">
       {!done && <form className="space-y-4" onSubmit={submit}>
         {!token && <input className="w-full app-card-soft rounded-xl p-3" name="email" type="email" placeholder="Work email" required />}
         {purpose === "reset" && <input className="w-full app-card-soft rounded-xl p-3" name="password" type="password" placeholder="New password" minLength={8} required />}
@@ -43,6 +43,6 @@ export default function Account() {
       </form>}
       <p role="status">{status}</p>
       <Link className="underline" to="/login">Back to sign in</Link>
-    </section>
-  </main>;
+    </div>
+  </AuthLayout>;
 }

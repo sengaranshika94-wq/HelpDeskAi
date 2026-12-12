@@ -1,3 +1,4 @@
+import { Sparkles, ArrowLeft } from "lucide-react";
 import { Download, FilePicker } from "../components/Files";
 import TicketInfo from "../components/TicketInfo";
 import { useState, useEffect, useRef } from "react";
@@ -113,19 +114,19 @@ export default function TicketDetail() {
     );
 
   return (
-    <div className="max-w-2xl mx-auto">
+    <div className="max-w-4xl mx-auto">
       {/* Back */}
       <button
         onClick={() => navigate("/tickets")}
         className="text-slate-400 hover:text-slate-700 text-sm mb-5 flex items-center gap-1 transition">
-        ← Back to tickets
+        <ArrowLeft size={16}/> Back to tickets
       </button>
 
       {/* Ticket Header */}
       <div className="app-card rounded-2xl p-4 sm:p-6 mb-4">
-        <div className="flex items-start gap-3 sm:gap-4">
+        <div className="flex flex-wrap items-start gap-3 sm:gap-4">
           <PriorityDot priority={ticket.priority} />
-          <div className="flex-1 min-w-0">
+          <div className="flex-1 min-w-44 wrap-anywhere">
             <h1 className="text-lg font-bold text-slate-900 leading-tight">
               {ticket.subject}
             </h1>
@@ -187,7 +188,7 @@ export default function TicketDetail() {
 
       {/* Messages */}
       <div className="app-card rounded-2xl mb-4 overflow-hidden">
-        <div className="px-4 py-3 border-b border-white/10 bg-black/10">
+        <div className="px-4 py-3 border-b border-slate-100 bg-slate-50">
           <h2 className="text-sm font-semibold text-(--text-main)">
             Conversation ({messages.length} messages)
           </h2>
@@ -207,10 +208,9 @@ export default function TicketDetail() {
               <div
                 key={msg._id}
                 className={`flex ${msg.sender === "agent" ? "justify-end" : "justify-start"}`}>
-                <div className="max-w-[85%] sm:max-w-sm">
+                <div className="wrap-anywhere max-w-[85%] sm:max-w-sm">
                   <p className="text-xs text-slate-400 mb-1 px-1">
-                    {msg.senderName}
-                    {msg.sender === "ai" && " 🤖 AI"}
+                    {msg.sender === "ai" ? "HelpDeskAI" : msg.senderName}
                   </p>
                   <div
                     className={`rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${messageBubble[msg.sender]}`}>
@@ -241,7 +241,7 @@ export default function TicketDetail() {
             <div className="bg-violet-50 border border-violet-200 rounded-xl p-4 mb-4">
               <div className="flex items-center justify-between mb-2">
                 <p className="text-xs font-semibold text-violet-600">
-                  ✨ AI Suggestion
+                  AI suggestion
                 </p>
                 <button
                   onClick={() => setAiSuggestion("")}
@@ -270,7 +270,7 @@ export default function TicketDetail() {
                   Thinking...
                 </>
               ) : (
-                "✨ AI Suggest Reply"
+                <><Sparkles size={15}/> Draft reply</>
               )}
             </button>
           </div>
@@ -291,7 +291,7 @@ export default function TicketDetail() {
                 disabled={!replyText.trim() || sendMutation.isPending}
                 className="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 disabled:cursor-not-allowed
                            text-white font-semibold text-sm px-6 py-2.5 rounded-xl transition">
-                {sendMutation.isPending ? "Sending..." : "Send Reply →"}
+                {sendMutation.isPending ? "Sending..." : "Send reply"}
               </button>
             </div>
           </form>

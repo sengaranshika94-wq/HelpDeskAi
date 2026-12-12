@@ -1,3 +1,4 @@
+import { Paperclip } from "lucide-react";
 import { useState } from "react";
 
 export function FilePicker({ file, onChange }) {
@@ -17,8 +18,8 @@ export function FilePicker({ file, onChange }) {
     reader.readAsDataURL(selected);
   }
   return <div className="flex flex-wrap items-center gap-2 text-xs">
-    <label className="cursor-pointer underline underline-offset-4">
-      Attach file
+    <label className="cursor-pointer flex items-center gap-2 rounded-lg app-card-soft px-3 py-2 focus-within:ring-2">
+      <Paperclip size={14}/> Attach file
       <input className="sr-only" type="file" accept=".png,.jpg,.jpeg,.txt,.pdf" onChange={choose} />
     </label>
     {file && <button className="truncate max-w-48" type="button" onClick={() => onChange(null)}>Remove {file.name} ×</button>}

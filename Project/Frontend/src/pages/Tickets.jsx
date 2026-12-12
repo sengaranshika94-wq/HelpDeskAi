@@ -1,3 +1,4 @@
+import { Inbox, RefreshCw, Search } from "lucide-react";
 import TicketInfo from "../components/TicketInfo";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -45,21 +46,22 @@ export default function Tickets() {
         </div>
         <button
           onClick={() => refetch()}
-          className="text-slate-400 hover:text-slate-700 text-sm flex items-center gap-1 transition">
-          ↺ Refresh now
+          className="app-card px-4 py-2 rounded-lg w-fit hover:text-blue-700 text-sm flex items-center gap-2 transition">
+          <RefreshCw size={15}/> Refresh
         </button>
       </div>
 
       {/* Search + Filters */}
-      <div className="flex flex-wrap gap-3 mb-6">
+      <div className="ticket-filters app-card p-3 rounded-2xl flex flex-wrap gap-2 mb-5">
+        <label className="relative flex-1 min-w-44"><Search size={16} className="absolute top-3 left-3 text-slate-500"/>
         <input
           type="text"
-          placeholder="🔍 Search tickets..."
+          placeholder="Search tickets" aria-label="Search tickets"
           value={searchText}
           onChange={(e) => { setPage(1); setSearchText(e.target.value); }}
           className="px-4 py-2 border border-slate-200 rounded-xl text-sm bg-white
-                     focus:outline-none focus:ring-2 focus:ring-blue-500 w-full sm:w-56"
-        />
+                     focus:outline-none focus:ring-2 focus:ring-blue-500 w-full pl-10"
+        /></label>
 
         {[
           {
@@ -87,7 +89,7 @@ export default function Tickets() {
           },
         ].map(({ value, onChange, options }, i) => (
           <select
-            key={i}
+            key={i} aria-label={options[0][1]}
             value={value}
             onChange={(e) => { setPage(1); onChange(e.target.value); }}
             className="px-4 py-2 border border-slate-200 rounded-xl text-sm bg-white
@@ -111,11 +113,11 @@ export default function Tickets() {
 
       {/* Ticket List */}
       {isLoading ? <LoadingSpinner /> : filtered.length === 0 ? (
-        <div className="app-card rounded-2xl p-16 text-center">
-          <div className="text-5xl mb-4">📭</div>
-          <p className="text-(--text-main) font-semibold">No tickets yet</p>
+        <div className="app-card rounded-2xl px-5 py-16 text-center">
+          <Inbox size={56} className="mx-auto mb-4 bg-blue-50 text-blue-600 p-3 rounded-2xl"/>
+          <p className="text-(--text-main) font-semibold">{searchText || statusFilter || categoryFilter ? "No matching tickets" : "No tickets yet"}</p>
           <p className="text-(--text-muted) text-sm mt-1">
-            Incoming customer conversations will appear here.
+            {searchText || statusFilter || categoryFilter ? "Try a different search or filter." : "Incoming customer conversations will appear here."}
           </p>
         </div>
       ) : (
@@ -130,7 +132,7 @@ export default function Tickets() {
               <PriorityDot priority={ticket.priority} />
 
               {/* Content */}
-              <div className="flex-1 min-w-0">
+              <div className="flex-1 min-w-0 w-full wrap-anywhere">
                 <p className="font-semibold text-slate-900 text-sm truncate group-hover:text-blue-600 transition">
                   {ticket.subject}
                 </p>

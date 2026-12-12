@@ -1,3 +1,5 @@
+import { Menu, Mail } from "lucide-react";
+import { Brand } from "../components/Brand";
 import { useQueryClient, useQuery } from "@tanstack/react-query";
 import api from "../api/axios";
 import { connectLive } from "../api/live";
@@ -33,27 +35,27 @@ export default function Dashboard() {
   };
 
   return (
-    <div className="min-h-screen bg-transparent">
+    <div className="desk min-h-screen">
       <Sidebar
         isOpen={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
       />
       {/* Main content area */}
       <main className="min-h-screen md:ml-64">
-        <div className="sticky top-0 z-20 md:hidden app-card border-b border-[var(--border-color)] px-4 py-3">
+        <div className="sticky top-0 z-10 flex items-center justify-between md:hidden app-card border-b border-[var(--border-color)] px-4 py-3">
           <button
             type="button"
             onClick={() => setSidebarOpen(true)}
             className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm app-card-soft"
           >
-            <span>☰</span>
+            <Menu size={16}/>
             Menu
-          </button>
+          </button><Brand/>
         </div>
         <div className="max-w-5xl mx-auto p-4 sm:p-6 md:p-8">
           {profile && !profile.verified && (
-            <div className="mb-4 text-sm app-card-soft rounded-xl px-4 py-3">
-              <button className="underline" onClick={verify}>Verify email</button>
+            <div className="mb-6 flex flex-wrap items-center gap-2 text-sm app-card rounded-xl px-4 py-3">
+              <Mail size={17}/><button className="text-blue-700 font-medium" onClick={verify}>Verify email</button>
               <span role="status" className="ml-2">{notice || profile.email}</span>
             </div>
           )}

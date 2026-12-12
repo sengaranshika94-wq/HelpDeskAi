@@ -5,7 +5,7 @@ const STORAGE_KEY = "helpdesk_theme";
 
 export function ThemeProvider({ children }) {
   const [theme, setTheme] = useState(() => {
-    return localStorage.getItem(STORAGE_KEY) || "midnight";
+    return localStorage.getItem(STORAGE_KEY) || "light";
   });
 
   useEffect(() => {

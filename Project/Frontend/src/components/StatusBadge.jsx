@@ -25,7 +25,7 @@ export function StatusBadge({ value, type = "status" }) {
     colors[type]?.[value] || "bg-slate-100 text-slate-700 border-slate-200";
   return (
     <span
-      className={`text-xs font-medium px-2.5 py-1 rounded-full border ${colorClass}`}
+      className={`text-xs font-medium capitalize px-2.5 py-1 rounded-full border ${colorClass}`}
     >
       {value}
     </span>
@@ -35,7 +35,7 @@ export function StatusBadge({ value, type = "status" }) {
 export function PriorityDot({ priority }) {
   return (
     <div
-      className={`w-2.5 h-2.5 rounded-full shrink-0 ${colors.priority[priority] || "bg-slate-400"}`}
+      title={priority + " priority"} className={`w-2.5 h-2.5 rounded-full shrink-0 ${colors.priority[priority] || "bg-slate-400"}`}
     />
   );
 }

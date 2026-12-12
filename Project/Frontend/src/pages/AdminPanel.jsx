@@ -1,3 +1,4 @@
+import { Inbox, Clock3, CircleCheck, Activity, ChartColumn, Users, BookOpen, SlidersHorizontal, MessagesSquare } from "lucide-react";
 import Workspace from "../components/Workspace";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -111,47 +112,47 @@ export default function AdminPanel() {
         {
           label: "Total Tickets",
           value: stats.totalTickets,
-          bg: "bg-blue-50",
+          icon: MessagesSquare, bg: "bg-blue-50",
           text: "text-blue-700",
         },
         {
           label: "Open",
           value: stats.openTickets,
-          bg: "bg-yellow-50",
+          icon: Inbox, bg: "bg-yellow-50",
           text: "text-yellow-700",
         },
         {
           label: "In Progress",
           value: stats.inProgressTickets,
-          bg: "bg-orange-50",
+          icon: Activity, bg: "bg-orange-50",
           text: "text-orange-700",
         },
         {
           label: "Resolved",
           value: stats.resolvedTickets,
-          bg: "bg-green-50",
+          icon: CircleCheck, bg: "bg-green-50",
           text: "text-green-700",
         },
         {
           label: "Agents",
           value: stats.agentCount,
-          bg: "bg-purple-50",
+          icon: Users, bg: "bg-purple-50",
           text: "text-purple-700",
         },
         {
-          label: "Last 24h Tickets",
+          label: "Last 24 hours",
           value: stats.recentTickets,
-          bg: "bg-slate-50",
+          icon: Clock3, bg: "bg-slate-50",
           text: "text-slate-700",
         },
       ]
     : [];
 
   const tabs = [
-    { id: "workspace", label: "Insights & settings" },
-    { id: "stats", label: "📊 Stats" },
-    { id: "team", label: "👥 Team" },
-    { id: "faqs", label: "❓ FAQs" },
+    { id: "workspace", icon: SlidersHorizontal, label: "Insights & settings" },
+    { id: "stats", icon: ChartColumn, label: "Stats" },
+    { id: "team", icon: Users, label: "Team" },
+    { id: "faqs", icon: BookOpen, label: "FAQs" },
   ];
 
   const currentCompanyId =
@@ -176,7 +177,7 @@ export default function AdminPanel() {
   };
 
   return (
-    <div className="max-w-4xl mx-auto">
+    <div className="max-w-5xl mx-auto">
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-slate-900">Admin Panel</h1>
         <p className="text-slate-500 text-sm mt-1">
@@ -186,10 +187,10 @@ export default function AdminPanel() {
 
       <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 mb-6">
         <h2 className="text-base sm:text-lg font-semibold text-slate-900">
-          Company Chat Access
+          <MessagesSquare size={20} className="inline mr-2 text-blue-600"/>Customer chat
         </h2>
         <p className="text-xs sm:text-sm text-slate-500 mt-1">
-          Share this with customers so they can start support chat.
+          Share the chat link with customers or embed the widget on your site.
         </p>
         {!currentCompanyId ? (
           <p className="mt-3 text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
@@ -197,12 +198,12 @@ export default function AdminPanel() {
             log in again.
           </p>
         ) : (
-          <div className="mt-4 space-y-3">
-            <div className="rounded-xl border border-slate-200 p-3">
+          <div className="mt-4 grid lg:grid-cols-[1fr_2fr] gap-3">
+            <div className="min-w-0 bg-slate-50 rounded-xl border border-slate-200 p-3">
               <p className="text-xs uppercase tracking-wide text-slate-500 mb-1">
                 Company ID
               </p>
-              <div className="flex flex-col sm:flex-row gap-2 sm:items-center">
+              <div className="flex flex-wrap gap-2 items-center">
                 <code className="block text-xs sm:text-sm text-slate-800 break-all">
                   {currentCompanyId}
                 </code>
@@ -217,11 +218,11 @@ export default function AdminPanel() {
                 </button>
               </div>
             </div>
-            <div className="rounded-xl border border-slate-200 p-3">
+            <div className="min-w-0 bg-slate-50 rounded-xl border border-slate-200 p-3">
               <p className="text-xs uppercase tracking-wide text-slate-500 mb-1">
                 Customer Support Link
               </p>
-              <div className="flex flex-col sm:flex-row gap-2 sm:items-center">
+              <div className="flex flex-wrap gap-2 items-center">
                 <code className="block text-xs sm:text-sm text-slate-800 break-all">
                   {customerChatLink}
                 </code>
@@ -232,7 +233,7 @@ export default function AdminPanel() {
                 >
                   {copiedField === "chatLink" ? "Copied" : "Copy Link"}
                 </button>
-                <button type="button" className="shrink-0 text-sm font-semibold"
+                <button type="button" className="shrink-0 text-xs text-blue-700 font-medium"
                   onClick={() => copyToClipboard("embed",
                     `<iframe title="Customer support" src="${customerChatLink}" width="100%" height="600" style="max-width:480px;border:0"></iframe>`)}>
                   {copiedField === "embed" ? "Copied" : "Copy embed code"}
@@ -244,17 +245,17 @@ export default function AdminPanel() {
       </div>
 
       {/* Tabs */}
-      <div className="flex flex-wrap gap-1 bg-slate-100 p-1 rounded-xl mb-6 w-fit max-w-full">
+      <div className="flex flex-wrap gap-1 app-card p-1 rounded-xl mb-6">
         {tabs.map((tab) => (
           <button
-            key={tab.id}
+            key={tab.id} aria-pressed={activeTab === tab.id}
             onClick={() => setActiveTab(tab.id)}
-            className={`px-4 py-2 rounded-lg text-sm font-semibold transition ${
+            className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition ${
               activeTab === tab.id
-                ? "bg-white text-slate-900 shadow-sm"
+                ? "bg-blue-50 text-blue-700"
                 : "text-slate-500 hover:text-slate-700"
             }`}>
-            {tab.label}
+            <tab.icon size={16}/>{tab.label}
           </button>
         ))}
       </div>
@@ -266,17 +267,17 @@ export default function AdminPanel() {
           <LoadingSpinner text="Loading stats..." />
         ) : (
           <>
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mb-6">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-6">
               {statCards.map((s) => (
                 <div
                   key={s.label}
-                  className={`${s.bg} rounded-2xl p-5 border border-transparent`}>
-                  <p className={`text-3xl font-bold ${s.text}`}>
+                  className="app-card rounded-2xl p-4 sm:p-5">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-sm text-slate-600">{s.label}</p>
+                    <s.icon size={30} className={`shrink-0 rounded-lg p-1.5 ${s.bg} ${s.text}`}/>
+                  </div>
+                  <p className="mt-2 text-3xl font-semibold tracking-tight">
                     {s.value ?? "—"}
-                  </p>
-                  <p
-                    className={`text-sm font-medium mt-1 ${s.text} opacity-80`}>
-                    {s.label}
                   </p>
                 </div>
               ))}
@@ -316,7 +317,7 @@ export default function AdminPanel() {
 
       {/* Team Tab */}
       {activeTab === "team" && (
-        <div className="grid md:grid-cols-2 gap-6">
+        <div className="grid lg:grid-cols-2 gap-6">
           {/* Add Agent */}
           <div className="bg-white rounded-2xl border border-slate-200 p-6">
             <h2 className="text-lg font-semibold text-slate-900 mb-4">
@@ -324,7 +325,7 @@ export default function AdminPanel() {
             </h2>
             {addError && (
               <div className="bg-red-50 border border-red-200 text-red-700 rounded-xl px-4 py-2 text-sm mb-4">
-                ⚠️ {addError}
+                {addError}
               </div>
             )}
             <div className="space-y-3">
@@ -418,7 +419,7 @@ export default function AdminPanel() {
 
       {/* FAQ Tab */}
       {activeTab === "faqs" && (
-        <div className="grid md:grid-cols-2 gap-6">
+        <div className="grid lg:grid-cols-2 gap-6">
           {/* Add FAQ */}
           <div className="bg-white rounded-2xl border border-slate-200 p-6">
             <h2 className="text-lg font-semibold text-slate-900 mb-2">

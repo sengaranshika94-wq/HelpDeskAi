@@ -38,10 +38,10 @@ export default function Workspace({ users }) {
       <h2 className="text-lg font-semibold">All-time performance</h2>
       <dl className="grid grid-cols-2 lg:grid-cols-5 gap-3 my-5">
         {metrics.map(([label, value]) => <div key={label} className="app-card-soft p-3 rounded-xl">
-          <dt className="text-xs text-(--text-muted)">{label}</dt><dd className="font-semibold mt-2">{value}</dd>
+          <dt className="text-xs text-(--text-muted)">{label}</dt><dd className="text-xl font-semibold tracking-tight mt-2">{value}</dd>
         </div>)}
       </dl>
-      <div className="overflow-x-auto"><table className="text-left text-sm w-full">
+      <div className="overflow-x-auto"><table className="text-left text-sm w-full min-w-96">
         <thead><tr><th>First responder</th><th>Tickets</th><th>Avg. reply time</th><th>Rating</th></tr></thead>
         <tbody>{data.team.map((row) => <tr key={row._id}>
           <td className="py-3">{users.find((user) => user._id === row._id)?.name || "Former staff"}</td>
@@ -50,7 +50,7 @@ export default function Workspace({ users }) {
       </table></div>
     </section>
     <p role="status">{feedback}</p>
-    <section className="grid md:grid-cols-2 gap-4">
+    <section className="grid lg:grid-cols-2 gap-4">
       <form className="app-card p-5 rounded-2xl space-y-3" onSubmit={(event) => {
         event.preventDefault();
         const minutes = Number(event.currentTarget.minutes.value);
