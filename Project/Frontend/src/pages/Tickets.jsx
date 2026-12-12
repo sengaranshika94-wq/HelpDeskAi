@@ -1,0 +1,168 @@
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
+import api from "../api/axios";
+import { StatusBadge, PriorityDot, timeAgo } from "../components/StatusBadge";
+import LoadingSpinner from "../components/LoadingSpinner";
+
+export default function Tickets() {
+  const [statusFilter, setStatusFilter] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState("");
+  const [searchText, setSearchText] = useState("");
+
+  const {
+    data: tickets = [],
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
+    queryKey: ["tickets", statusFilter, categoryFilter],
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      if (statusFilter) params.append("status", statusFilter);
+      if (categoryFilter) params.append("category", categoryFilter);
+      const { data } = await api.get(`/tickets?${params.toString()}`);
+      return data;
+    },
+    refetchInterval: 5000,
+  });
+
+  const filtered = tickets.filter(
+    (t) =>
+      !searchText ||
+      t.subject.toLowerCase().includes(searchText.toLowerCase()) ||
+      t.customerName.toLowerCase().includes(searchText.toLowerCase()),
+  );
+
+  if (isLoading) return <LoadingSpinner text="Loading tickets..." />;
+
+  return (
+    <div>
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">Support Tickets</h1>
+          <p className="text-slate-500 text-sm mt-0.5">
+            {filtered.length} ticket{filtered.length !== 1 ? "s" : ""}
+          </p>
+        </div>
+        <button
+          onClick={() => refetch()}
+          className="text-slate-400 hover:text-slate-700 text-sm flex items-center gap-1 transition">
+          ↺ Refresh now
+        </button>
+      </div>
+
+      {/* Search + Filters */}
+      <div className="flex flex-wrap gap-3 mb-6">
+        <input
+          type="text"
+          placeholder="🔍 Search tickets..."
+          value={searchText}
+          onChange={(e) => setSearchText(e.target.value)}
+          className="px-4 py-2 border border-slate-200 rounded-xl text-sm bg-white
+                     focus:outline-none focus:ring-2 focus:ring-blue-500 w-full sm:w-56"
+        />
+
+        {[
+          {
+            value: statusFilter,
+            onChange: setStatusFilter,
+            options: [
+              ["", "All Statuses"],
+              ["open", "Open"],
+              ["in-progress", "In Progress"],
+              ["resolved", "Resolved"],
+              ["closed", "Closed"],
+            ],
+          },
+          {
+            value: categoryFilter,
+            onChange: setCategoryFilter,
+            options: [
+              ["", "All Categories"],
+              ["Billing", "Billing"],
+              ["Shipping", "Shipping"],
+              ["Technical", "Technical"],
+              ["Complaint", "Complaint"],
+              ["General", "General"],
+            ],
+          },
+        ].map(({ value, onChange, options }, i) => (
+          <select
+            key={i}
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            className="px-4 py-2 border border-slate-200 rounded-xl text-sm bg-white
+                       focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-700">
+            {options.map(([val, label]) => (
+              <option
+                key={val}
+                value={val}>
+                {label}
+              </option>
+            ))}
+          </select>
+        ))}
+      </div>
+
+      {isError && (
+        <div className="bg-red-50 border border-red-200 text-red-700 rounded-xl px-4 py-3 text-sm mb-4">
+          Tickets could not be loaded. Check your connection and refresh.
+        </div>
+      )}
+
+      {/* Ticket List */}
+      {filtered.length === 0 ? (
+        <div className="app-card rounded-2xl p-16 text-center">
+          <div className="text-5xl mb-4">📭</div>
+          <p className="text-(--text-main) font-semibold">No tickets yet</p>
+          <p className="text-(--text-muted) text-sm mt-1">
+            Incoming customer conversations will appear here.
+          </p>
+        </div>
+      ) : (
+        <div className="space-y-2">
+          {filtered.map((ticket) => (
+            <Link
+              key={ticket._id}
+              to={`/tickets/${ticket._id}`}
+              className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 app-card rounded-2xl p-4
+                         hover:border-blue-300 hover:shadow-sm transition-all duration-150 group">
+              {/* Priority Dot */}
+              <PriorityDot priority={ticket.priority} />
+
+              {/* Content */}
+              <div className="flex-1 min-w-0">
+                <p className="font-semibold text-slate-900 text-sm truncate group-hover:text-blue-600 transition">
+                  {ticket.subject}
+                </p>
+                <p className="text-slate-400 text-xs mt-0.5">
+                  {ticket.customerName}
+                  {ticket.customerEmail && ` · ${ticket.customerEmail}`}
+                  {ticket.assignedTo &&
+                    ` · Assigned: ${ticket.assignedTo.name}`}
+                </p>
+              </div>
+
+              {/* Badges */}
+              <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto sm:justify-end">
+                <StatusBadge
+                  value={ticket.category}
+                  type="category"
+                />
+                <StatusBadge
+                  value={ticket.status}
+                  type="status"
+                />
+                <span className="text-slate-400 text-xs sm:w-16 sm:text-right">
+                  {timeAgo(ticket.createdAt)}
+                </span>
+              </div>
+            </Link>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
