@@ -582,16 +582,16 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* A single clock keeps each morph behind the preceding one. */
+  /* Stagger the starts so each element settles as the next appears. */
   .intro {
     --playback: paused;
-    --beat: 560ms;
+    --beat: 150ms;
     --morph-ease: cubic-bezier(.22, .65, .32, 1);
   }
   .intro.playing { --playback: running }
   .intro :is(.topbar, .hero > span, .hero h1 span, .hero p, .hero a, .preview) {
     animation-play-state: var(--playback);
-    animation-duration: var(--beat);
+    animation-duration: 360ms;
     animation-delay: calc(var(--step) * var(--beat));
     animation-timing-function: var(--morph-ease);
     animation-fill-mode: backwards;
@@ -606,7 +606,7 @@
   .intro .preview {
     --step: 7;
     animation-name: expand-preview;
-    animation-duration: 900ms;
+    animation-duration: 550ms;
   }
   @keyframes copy-morph {
     from {
