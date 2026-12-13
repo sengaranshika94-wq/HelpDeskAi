@@ -140,6 +140,20 @@ See [workspace.js](routes/workspace.js). The guest rating route is mounted befor
 | `POST /api/ai/customer-reply` | Guest | `ticketId, companyId, guestToken, customerMessage`. Computes a reply or null without saving it. |
 | `POST /api/inbound/email` | Resend signature | Verifies the original payload, fetches the email, checks the destination and stores eligible messages. See [email setup](../../Guides/Operations.md#connect-resend). |
 
+## Check an email from start to finish
+
+Use the [Railway settings](../../Guides/Operations.md#connect-resend) and [live test results](../../Guides/Test-Results.md). All six mail and website settings belong on the backend.
+
+| Step | Code and expected result |
+| --- | --- |
+| Receive | [server.js](server.js) passes the original request bytes to [inbound.js](routes/inbound.js). Resend signs the event. A missing or invalid signature returns 400 when configured. |
+| Filter | The handler fetches the email by ID and checks its recipient against `MAIL_REPLY_TO`. A different recipient can receive a 200 acknowledgement without a ticket. |
+| Save | `EMAIL_COMPANY_ID` selects the workspace. The sender identifies an active email case there. The provider message ID prevents a repeat event from adding the same message twice. |
+| Reply | [messages.js](routes/messages.js) saves the staff response. [jobs.js](services/jobs.js) runs the delivery task. [channels.js](services/channels.js) sends from `MAIL_FROM` with the support reply address. Check the recipient's inbox to prove delivery. |
+| Verify or reset | [account.js](routes/account.js) sends a one-use link built from `CLIENT_URL`. The matching code expires after 30 minutes. A successful reset changes the session version, so a previous login stops working. |
+
+If a customer reports missing mail, check the Resend event, the ticket and the receiving mailbox in that order. Keep tokens, signatures and full email contents out of logs.
+
 ## Reading errors
 
 | Code | What to check |

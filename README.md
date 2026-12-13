@@ -33,6 +33,15 @@ Built by Teen Titans with React, Express, MongoDB, Socket.IO, Groq and Resend.
 | Follow progress | Live updates keep conversations current. Check counts, response and resolution times, escalations, ratings and first responders. |
 | Manage your account | Sign in, sign out, verify email or reset a password. Use light or midnight mode. The landing page respects the device's reduced-motion preference. |
 
+## Email support is live
+
+Send a fictional question to `helpdesk@ostauilkis.resend.app`. It reaches **Kanpur QA Studio mxlcegd8**. The team can see your address and message, so leave out private information. Staff reply from `helpdesk@shivammer.me`. Use **Reply** in your mail app to continue the conversation.
+
+On 13 December 2026, a Gmail message opened a ticket in the live app. Both the automatic acknowledgement and the staff reply reached the Gmail inbox. A separate test account received verification and reset links. Both worked once. The password reset ended the old session and the new password worked.
+
+- [Set up Resend on Railway](Guides/Operations.md#connect-resend) or [follow the message through the code](Guides/Architecture.md#email-and-background-work).
+- [Read the full test report](Guides/Test-Results.md) for the live checks, seven local resolution checks, automated tests and remaining limits.
+
 ## How the pieces fit
 
 ```mermaid

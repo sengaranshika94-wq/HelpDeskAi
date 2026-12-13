@@ -61,6 +61,12 @@ flowchart TD
 4. [live.js](src/api/live.js) connects to the origin of the API address. [Dashboard.jsx](src/pages/Dashboard.jsx) listens for refresh events and marks tickets, messages, counts and reports stale. [Sidebar.jsx](src/components/Sidebar.jsx) clears the query cache when staff sign out.
 5. Guest chat uses a separate Axios client for writes and browser fetch for reads. It reads batches after the last message ID, removes duplicates and checks the ticket status header. The next check runs after 30 seconds while connected or 3 seconds while disconnected. Staff ticket lists refresh every 30 seconds and conversation messages every 15 seconds.
 
+## What the email screens show
+
+- [TicketDetail.jsx](src/pages/TicketDetail.jsx) hides the file picker on email tickets. **Send reply** saves the text. **Pending** means queued, **sent** means Resend accepted the message and **failed** means the delivery attempts ran out. Check the mailbox for actual delivery.
+- The [dashboard](src/pages/Dashboard.jsx) starts verification. [Login.jsx](src/pages/Login.jsx) links to **Forgot password?**. [Account.jsx](src/pages/Account.jsx) reads the part after `#` in the email link and sends it to the API when the form is submitted. A successful reset clears the login and cached data.
+- The backend holds the [Resend settings](../../Guides/Operations.md#connect-resend). Vercel needs no mail keys. The [test report](../../Guides/Test-Results.md) distinguishes browser checks from account confirmations tested through the API.
+
 ## Change the interface
 
 | Change | Files to edit |

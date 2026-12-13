@@ -49,6 +49,25 @@ The document search reads up to 1,000 characters per passage, advancing by 800 s
 
 ## Connect Resend
 
+### Live settings checked on 13 December 2026
+
+The production service is `helpdesk-api` on Railway. Resend already accepts incoming mail on its own domain under **Emails → Receiving**. We used that address directly. We made no DNS changes to the sending domain and did not create a separate custom-domain inbox.
+
+| Railway setting | What this deployment uses |
+| --- | --- |
+| `MAIL_FROM` | `helpdesk@shivammer.me` on the verified sending domain |
+| `MAIL_REPLY_TO` | `helpdesk@ostauilkis.resend.app` for new questions and replies |
+| `EMAIL_COMPANY_ID` | The company ID shown in **Admin Panel** for **Kanpur QA Studio mxlcegd8** |
+| `CLIENT_URL` | `https://helpdeskai-sengaranshika.vercel.app` for account links |
+| `RESEND_API_KEY` | Private backend key with permission to send and read received messages |
+| `RESEND_WEBHOOK_SECRET` | Private signing secret for the endpoint below. This is different from the API key. |
+
+In **Resend → Webhooks**, the enabled endpoint is `https://helpdesk-api-production-b7bb6083.up.railway.app/api/inbound/email`. It subscribes to `email.received`. The event tells the server that mail arrived. The server fetches the message and checks who it was sent to before creating a ticket.
+
+For a new deployment, use your own addresses, workspace ID, website and API host. Changing the company ID changes who sees future support mail. Check the destination with a fictional message before sharing it. Keep both secrets in Railway. Never paste them into the frontend, a screenshot or a Git commit.
+
+The [test report](Test-Results.md) records what reached Gmail and what happened to mail sent to a different address.
+
 ### Account links
 
 1. Configure an approved sender. Set `RESEND_API_KEY`, `MAIL_FROM` and `CLIENT_URL` on the backend.

@@ -4,6 +4,10 @@
 
 This example sits in **How it works** on the public home page. It adapts the Stageshow ai-chat example. It uses the kit's window, field, collapsing messages and word-by-word answer. The greeting, colors, compact layout and instructions for adding an agent belong to HelpDeskAI.
 
+## When showing email support
+
+The animated example uses sample data. It sends no mail. To show the real workflow, open **Tickets** in the QA workspace and search for **HelpDesk QA delivery check**. Hide personal addresses before sharing the screen. Point out the automatic response and the staff reply. Both reached Gmail in the [live test](../../../../../Guides/Test-Results.md). See [Resend setup](../../../../../Guides/Operations.md#connect-resend) to repeat the test with a mailbox you control.
+
 ## What visitors should see
 
 1. The greeting appears above the composer. A question about inviting a teammate types into the field.

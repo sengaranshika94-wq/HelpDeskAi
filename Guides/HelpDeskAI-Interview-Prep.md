@@ -281,6 +281,18 @@ If asked how to test it, show the staff response code, the guest's updated conve
 - **Sentiment** is a model estimate or a keyword label. An agent should read the actual conversation.
 - **Document search** ranks passages by shared words. Groq uses the best matches to draft an answer. A matching quote helps check the source but cannot guarantee accuracy.
 
+## Explain the live email test
+
+**How do you know the email feature works?**
+
+We sent a question from Gmail. Resend told our server that mail had arrived. The server checked the signature, fetched the message, checked its destination and opened one ticket. The automatic response and the staff reply both appeared in the Gmail inbox. We also sent mail to another address and checked that the support queue stayed unchanged.
+
+**How did you test account recovery?**
+
+We used a separate test account. Both emails arrived. We submitted each link through the live API and tried it again. The second attempt failed as expected. After the reset, the old session stopped working and the new password worked. We did not wait 30 minutes to test expiry.
+
+Use the [email diagrams](Architecture.md#verification-and-password-reset) and [test report](Test-Results.md) to explain which steps ran live and which ran locally.
+
 ## Final 30-minute rehearsal
 
 - **Minutes 0–5** — Give the introduction twice. Draw the architecture from memory.

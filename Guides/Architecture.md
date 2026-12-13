@@ -236,6 +236,32 @@ flowchart TD
 
 [ai.js](../Project/Backend/routes/ai.js) holds both HTTP handlers and functions used by the worker. [groq.js](../Project/Backend/services/groq.js) sends model requests. [knowledge.js](../Project/Backend/services/knowledge.js) ranks passages by shared terms, checks quotes, translates when appropriate and estimates sentiment. A handoff message does not itself change the owner. Routing and escalation handle ownership.
 
+## Verification and password reset
+
+These requests use [account.js](../Project/Backend/routes/account.js) and [Account.jsx](../Project/Frontend/src/pages/Account.jsx). They send a private link straight to the user without creating a support ticket.
+
+```mermaid
+sequenceDiagram
+  participant U as Staff member
+  participant A as Account API
+  participant D as MongoDB
+  participant R as Resend
+  U->>A: Verify email or request a reset
+  A->>D: Save a hash and a 30 minute deadline
+  A->>R: Send a link to the registered address
+  R->>U: Deliver the email
+  U->>A: Submit the link token through the account page
+  A->>D: Check the hash and deadline and remove the used token
+  alt Password reset
+    A->>D: Save new password hash and end old sessions
+  else Verification
+    A->>D: Mark email verified
+  end
+  A-->>U: Show the result
+```
+
+The database changes for a successful confirmation happen together. A hash is a one-way fingerprint of a value. Only the original link contains the usable token. [See the live tests](Test-Results.md).
+
 ## Email and background work
 
 ```mermaid
@@ -257,6 +283,10 @@ sequenceDiagram
   M->>R: Submit email
   J->>D: Mark sent, retry later or mark failed
 ```
+
+In the [live configuration](Operations.md#connect-resend), Resend sends account-wide receiving events to Railway. Only messages addressed to `MAIL_REPLY_TO` from eligible senders enter the workspace chosen by `EMAIL_COMPANY_ID`. The Gmail test reached that workspace. A second test addressed elsewhere returned HTTP 200 and left the ticket count unchanged.
+
+Staff use [TicketDetail.jsx](../Project/Frontend/src/pages/TicketDetail.jsx) to submit a reply. [messages.js](../Project/Backend/routes/messages.js) saves it and [jobs.js](../Project/Backend/services/jobs.js) sends it through Resend. The customer sees `MAIL_FROM` as the sender. The mail app uses `MAIL_REPLY_TO` for the next reply.
 
 - [inbound.js](../Project/Backend/routes/inbound.js) matches an active email case by company, channel and sender. Changing the subject alone does not split a thread. Web chat and email remain separate.
 - [channels.js](../Project/Backend/services/channels.js) sends outgoing messages. Account links go directly through this helper. Ticket replies have a saved job and retry state.

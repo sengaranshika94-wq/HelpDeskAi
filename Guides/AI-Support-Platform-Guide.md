@@ -99,6 +99,17 @@ The default target is 60 minutes. Admins can choose 1 to 43,200 minutes for new 
 
 ## Connect Resend
 
+### Send and answer an email
+
+1. From a mailbox you control, send a short question to `helpdesk@ostauilkis.resend.app`. This is the live QA inbox. Staff in **Kanpur QA Studio mxlcegd8** can read your email address and message.
+2. In **Tickets**, search for the subject. Open the case marked **Email** and check the sender. An automatic acknowledgement may already be there.
+3. Type a reply and choose **Send reply** once. Email supports text only. Use web chat if the customer needs to attach a file.
+4. Check the customer's mailbox for a message from `helpdesk@shivammer.me`. A customer can press **Reply** to continue the active case. Once it is resolved or closed, another message starts a new case.
+
+In the [live Gmail test](Test-Results.md), both the automatic response and the staff reply arrived in the inbox. For account verification or a forgotten password, use the controls in [Account and appearance](#account-and-appearance). Never forward an account link to the support inbox.
+
+### What the delivery labels mean
+
 Ask the operator to follow the [Resend setup](Operations.md#connect-resend). Account links and support mail are separate features. A business can use account links without enabling incoming tickets.
 
 A message sent to the configured inbox opens an email case or joins the sender's active email case, even with a different subject. Only the first 5,000 characters are kept. Email attachments are skipped. **Pending** means a reply is waiting to go out. **Sent** means Resend accepted it. **Failed** means the worker exhausted its attempts. Ask the operator to check delivery before sending again.
