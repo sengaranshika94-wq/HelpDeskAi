@@ -87,6 +87,10 @@ export default function AdminPanel() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["users"] });
       queryClient.invalidateQueries({ queryKey: ["stats"] });
+      // Pausing an agent transfers active tickets. Discard old detail views before reopening.
+      queryClient.removeQueries({ queryKey: ["ticket"], type: "inactive" });
+      queryClient.invalidateQueries({ queryKey: ["ticket"] });
+      queryClient.invalidateQueries({ queryKey: ["workspace"] });
       queryClient.invalidateQueries({ queryKey: ["tickets"] });
     },
   });

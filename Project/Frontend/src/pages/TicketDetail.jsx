@@ -19,7 +19,7 @@ export default function TicketDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const messagesEndRef = useRef(null);
+  const conversationRef = useRef(null);
 
   const isAdmin = useAuthStore((state) => state.user?.role === "admin");
   const { data: users = [] } = useQuery({
@@ -51,9 +51,12 @@ export default function TicketDetail() {
     refetchInterval: 15000,
   });
 
+  const latestMessageId = messages.at(-1)?._id;
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
+    // Keep the status controls still when a new reply arrives.
+    const list = conversationRef.current;
+    list?.scrollTo({ top: list.scrollHeight, behavior: "smooth" });
+  }, [latestMessageId, ticketLoading]);
 
   const sendMutation = useMutation({
     mutationFn: (content) => api.post("/messages", { ticketId: id, content, attachment }),
@@ -72,8 +75,11 @@ export default function TicketDetail() {
 
   const statusMutation = useMutation({
     mutationFn: (updates) => api.patch(`/tickets/${id}`, updates),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["ticket", id] });
+    onSuccess: async ({ data }) => {
+      // A read started by the previous reply can still be in flight.
+      const queryKey = ["ticket", data._id];
+      await queryClient.cancelQueries({ queryKey });
+      queryClient.setQueryData(queryKey, data);
       queryClient.invalidateQueries({ queryKey: ["tickets"] });
     },
   });
@@ -160,6 +166,9 @@ export default function TicketDetail() {
               disabled={statusMutation.isPending}
               onChange={(event) => statusMutation.mutate({ assignedTo: event.target.value || null })}>
               <option value="">Unassigned</option>
+              {ticket.assignedTo && !users.some((user) => user.isActive && user._id === ticket.assignedTo._id) && (
+                <option disabled value={ticket.assignedTo._id}>{ticket.assignedTo.name}</option>
+              )}
               {users.filter((user) => user.isActive).map((user) => (
                 <option key={user._id} value={user._id}>{user.name}</option>
               ))}
@@ -194,7 +203,7 @@ export default function TicketDetail() {
           </h2>
         </div>
 
-        <div className="p-3 sm:p-4 flex flex-col gap-3 max-h-96 overflow-y-auto">
+        <div ref={conversationRef} className="p-3 sm:p-4 flex flex-col gap-3 max-h-96 overflow-y-auto">
           {msgsLoading ? (
             <div className="text-slate-400 text-sm text-center py-8">
               Loading messages...
@@ -222,7 +231,6 @@ export default function TicketDetail() {
               </div>
             ))
           )}
-          <div ref={messagesEndRef} />
         </div>
       </div>
 

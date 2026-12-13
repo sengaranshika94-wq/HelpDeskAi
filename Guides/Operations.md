@@ -122,3 +122,13 @@ npm run build
 | Tests pass too quickly | Look for a skipped database test. | Set `TEST_MONGO_URI` in the same shell and rerun. |
 
 When collecting logs, record the time, route and status. Remove message text, passwords, private links, database addresses and tokens before sharing.
+
+## Before a demo
+
+Use a test workspace and separate browser sessions for the admin, agent and customer.
+
+1. Upload a public TXT guide with a made-up pickup phrase. Ask for the phrase without including it in the question. Check both the answer and the source filename. This check needs Groq.
+2. Paste **Copy embed code** into a page on another site. Send a chat with a small TXT file. Reload the host page and check that the conversation returns. Download the file as staff and compare it with the original. Repeat in the other direction.
+3. Open an active ticket assigned to an agent. Go to **Admin Panel**, choose **Team** and pause that agent. Return to the ticket through **Tickets** without reloading. The name and dropdown should both show the admin who paused the agent. Reactivate the test agent.
+4. On a fresh ticket, send a reply and immediately choose **resolved** once. Check the customer sees the reply and rating buttons. Reload the staff view and confirm the ticket stays resolved. Repeat as the other staff role.
+5. With a receiving test mailbox, request verification and password reset separately. Check that each link works once. Send a question to the configured support inbox and confirm a reply arrives in the mailbox. Automated tests simulate the email provider, so they cannot prove delivery.
